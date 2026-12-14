@@ -1,5 +1,12 @@
+
 <?php
+session_start();
 require_once "koneksi.php";
+
+// Membuat token keamanan
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 function e($teks) {
     return htmlspecialchars((string)$teks, ENT_QUOTES, 'UTF-8');
@@ -42,6 +49,7 @@ mysqli_stmt_execute($stmt);
 
 $result = mysqli_stmt_get_result($stmt);
 $produk = mysqli_fetch_assoc($result);
+mysqli_stmt_close($stmt);
 
 if (!$produk) {
     http_response_code(404);
@@ -61,6 +69,7 @@ mysqli_stmt_execute($stmtFoto);
 
 $resultFoto = mysqli_stmt_get_result($stmtFoto);
 $dataFoto = mysqli_fetch_assoc($resultFoto);
+mysqli_stmt_close($stmtFoto);
 
 $foto = $dataFoto['image'] ?? '';
 
@@ -195,7 +204,19 @@ $persenDiskon = $adaDiskon
             </div>
 
             <form action="keranjang.php" method="POST" class="add-cart-form">
-                <input type="hidden" name="product_id" value="<?= (int)$produk['id'] ?>">
+
+                <!-- Token keamanan CSRF -->
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION['csrf_token']) ?>"
+                >
+
+                <input
+                    type="hidden"
+                    name="product_id"
+                    value="<?= (int)$produk['id'] ?>"
+                >
 
                 <label for="jumlah">Jumlah pembelian</label>
 
@@ -223,6 +244,7 @@ $persenDiskon = $adaDiskon
                 <?php if ((int)$produk['stock'] < 1): ?>
                     <p class="stock-warning">Produk ini belum bisa dibeli.</p>
                 <?php endif; ?>
+
             </form>
 
         </div>

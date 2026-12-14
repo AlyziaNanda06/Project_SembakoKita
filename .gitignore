@@ -1,0 +1,5 @@
+# File bukti pembayaran lokal
+/uploads/bukti-pembayaran/*.jpg
+/uploads/bukti-pembayaran/*.jpeg
+/uploads/bukti-pembayaran/*.png
+/uploads/bukti-pembayaran/*.webp

@@ -1,10 +1,15 @@
+
 <?php
 session_start();
 
-if (isset($_SESSION['admin_id'])) {
+// Jika admin sudah login, langsung ke dashboard
+if (isset($_SESSION["admin_id"])) {
     header("Location: dashboard.php");
     exit;
 }
+
+// Panggil koneksi database
+require_once __DIR__ . "/../koneksi.php";
 
 $error = "";
 
@@ -15,19 +20,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($username === "" || $password === "") {
         $error = "Username dan password wajib diisi.";
     } else {
+
+        // Cari akun admin berdasarkan username
         $stmt = mysqli_prepare(
             $conn,
-            "SELECT id, username, password FROM admins WHERE username = ? LIMIT 1"
+            "SELECT id, username, password
+             FROM admins
+             WHERE username = ?
+             LIMIT 1"
         );
 
         if ($stmt) {
             mysqli_stmt_bind_param($stmt, "s", $username);
             mysqli_stmt_execute($stmt);
+
             $result = mysqli_stmt_get_result($stmt);
             $admin = mysqli_fetch_assoc($result);
+
             mysqli_stmt_close($stmt);
 
+            // Verifikasi password
             if ($admin && password_verify($password, $admin["password"])) {
+
                 session_regenerate_id(true);
 
                 $_SESSION["admin_id"] = $admin["id"];
@@ -43,6 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -152,42 +167,51 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 </head>
 
 <body>
-    <div class="login-card">
-        <div class="brand">Sembako-Kita</div>
-        <h2>Login Admin</h2>
-        <p class="subtitle">Masuk untuk mengelola toko</p>
 
-        <?php if ($error !== ""): ?>
-            <p class="error">
-                <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-            </p>
-        <?php endif; ?>
+<div class="login-card">
 
-        <form method="POST" action="">
-            <label for="username">Username Admin</label>
-            <input
-                type="text"
-                id="username"
-                name="username"
-                autocomplete="username"
-                required
-            >
+    <div class="brand">Sembako-Kita</div>
 
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                autocomplete="current-password"
-                required
-            >
+    <h2>Login Admin</h2>
 
-            <button type="submit">Masuk ke Dashboard</button>
-        </form>
+    <p class="subtitle">Masuk untuk mengelola toko</p>
 
-        <a href="../index.php" class="back">
-            &larr; Kembali ke halaman toko
-        </a>
-    </div>
+    <?php if ($error !== ""): ?>
+        <p class="error">
+            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+        </p>
+    <?php endif; ?>
+
+    <form method="POST" action="">
+
+        <label for="username">Username Admin</label>
+
+        <input
+            type="text"
+            id="username"
+            name="username"
+            autocomplete="username"
+            required
+        >
+
+        <label for="password">Password</label>
+
+        <input
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit">Masuk ke Dashboard</button>
+
+    </form>
+
+    <a href="../index.php" class="back">
+        &larr; Kembali ke halaman toko
+    </a>
+</div>
+
 </body>
 </html>
