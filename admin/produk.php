@@ -14,36 +14,266 @@ if (empty($_SESSION['admin_csrf_token'])) {
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Mengambil data produk
-$sql = "SELECT
-            p.id,
-            p.name,
-            p.sku,
-            p.price,
-            p.discount_price,
-            p.stock,
-            p.status,
-            c.name AS category_name
-        FROM products p
-        LEFT JOIN categories c ON p.category_id = c.id
-        ORDER BY p.id DESC";
-
-$result = mysqli_query($conn, $sql);
-
-if (!$result) {
-    die("Gagal mengambil data produk.");
+function e($value) {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
 function rupiah($angka) {
     return 'Rp ' . number_format((float)$angka, 0, ',', '.');
 }
 
-function e($value) {
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+function buatSlug($teks) {
+    $teks = strtolower(trim($teks));
+    $teks = preg_replace('/[^a-z0-9]+/', '-', $teks);
+    return trim($teks, '-');
 }
 
-$totalProduk = mysqli_num_rows($result);
+$pesan = '';
+$error = '';
+$editProduk = null;
+
+// Ambil kategori aktif
+$sqlKategori = "SELECT id, name FROM categories
+                WHERE status = 1
+                ORDER BY name ASC";
+$resultKategori = mysqli_query($conn, $sqlKategori);
+$daftarKategori = [];
+
+if ($resultKategori) {
+    while ($row = mysqli_fetch_assoc($resultKategori)) {
+        $daftarKategori[] = $row;
+    }
+}
+
+// Proses tambah, edit, dan nonaktifkan produk
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $token = $_POST['csrf_token'] ?? '';
+
+    if (!hash_equals($_SESSION['admin_csrf_token'], $token)) {
+        $error = 'Permintaan tidak valid. Silakan muat ulang halaman.';
+    } else {
+        $aksi = $_POST['aksi'] ?? '';
+
+        if ($aksi === 'simpan') {
+            $id = (int)($_POST['id'] ?? 0);
+            $nama = trim($_POST['name'] ?? '');
+            $kategoriId = (int)($_POST['category_id'] ?? 0);
+            $sku = trim($_POST['sku'] ?? '');
+            $hargaInput = $_POST['price'] ?? '';
+            $diskonInput = trim($_POST['discount_price'] ?? '');
+            $stok = filter_var($_POST['stock'] ?? null, FILTER_VALIDATE_INT);
+            $beratInput = trim($_POST['weight'] ?? '');
+            $deskripsi = trim($_POST['description'] ?? '');
+            $pengiriman = trim($_POST['shipping_info'] ?? '');
+            $retur = trim($_POST['return_policy'] ?? '');
+            $status = $_POST['status'] ?? 'active';
+
+            if (
+                $nama === '' ||
+                $kategoriId < 1 ||
+                $hargaInput === '' ||
+                !is_numeric($hargaInput) ||
+                (float)$hargaInput < 0 ||
+                $stok === false ||
+                $stok === null ||
+                $stok < 0 ||
+                !in_array($status, ['active', 'inactive'], true)
+            ) {
+                $error = 'Periksa kembali nama, kategori, harga, stok, dan status produk.';
+            } elseif (
+                $diskonInput !== '' &&
+                (
+                    !is_numeric($diskonInput) ||
+                    (float)$diskonInput < 0 ||
+                    (float)$diskonInput > (float)$hargaInput
+                )
+            ) {
+                $error = 'Harga diskon harus valid dan tidak boleh melebihi harga normal.';
+            } elseif (
+                $beratInput !== '' &&
+                !ctype_digit($beratInput)
+            ) {
+                $error = 'Berat harus berupa angka bulat nol atau lebih.';
+            } else {
+                // Pastikan kategori masih aktif
+                $stmtKategori = mysqli_prepare(
+                    $conn,
+                    "SELECT id FROM categories WHERE id = ? AND status = 1"
+                );
+
+                mysqli_stmt_bind_param($stmtKategori, 'i', $kategoriId);
+                mysqli_stmt_execute($stmtKategori);
+                $hasilKategori = mysqli_stmt_get_result($stmtKategori);
+                $kategoriValid = mysqli_fetch_assoc($hasilKategori);
+                mysqli_stmt_close($stmtKategori);
+
+                if (!$kategoriValid) {
+                    $error = 'Kategori tidak ditemukan atau sudah tidak aktif.';
+                } else {
+                    $slug = buatSlug($nama);
+                    $harga = (float)$hargaInput;
+                    $diskonDb = $diskonInput === '' ? null : (float)$diskonInput;
+                    $beratDb = $beratInput === '' ? null : (int)$beratInput;
+
+                    if ($id > 0) {
+                        $sql = "UPDATE products SET
+                                    category_id = ?,
+                                    name = ?,
+                                    slug = ?,
+                                    sku = NULLIF(?, ''),
+                                    price = ?,
+                                    discount_price = ?,
+                                    weight = ?,
+                                    stock = ?,
+                                    description = ?,
+                                    shipping_info = ?,
+                                    return_policy = ?,
+                                    status = ?
+                                WHERE id = ?";
+
+                        $stmt = mysqli_prepare($conn, $sql);
+
+                        mysqli_stmt_bind_param(
+                            $stmt,
+                            'isssddiissssi',
+                            $kategoriId,
+                            $nama,
+                            $slug,
+                            $sku,
+                            $harga,
+                            $diskonDb,
+                            $beratDb,
+                            $stok,
+                            $deskripsi,
+                            $pengiriman,
+                            $retur,
+                            $status,
+                            $id
+                        );
+                    } else {
+                        $sql = "INSERT INTO products (
+                                    category_id, name, slug, sku,
+                                    price, discount_price, weight, stock,
+                                    description, shipping_info,
+                                    return_policy, status
+                                ) VALUES (
+                                    ?, ?, ?, NULLIF(?, ''),
+                                    ?, ?, ?, ?, ?, ?, ?, ?
+                                )";
+
+                        $stmt = mysqli_prepare($conn, $sql);
+
+                        mysqli_stmt_bind_param(
+                            $stmt,
+                            'isssddiissss',
+                            $kategoriId,
+                            $nama,
+                            $slug,
+                            $sku,
+                            $harga,
+                            $diskonDb,
+                            $beratDb,
+                            $stok,
+                            $deskripsi,
+                            $pengiriman,
+                            $retur,
+                            $status
+                        );
+                    }
+
+                    if (mysqli_stmt_execute($stmt)) {
+                        mysqli_stmt_close($stmt);
+                        header('Location: produk.php?berhasil=1');
+                        exit;
+                    }
+
+                    if (mysqli_stmt_errno($stmt) === 1062) {
+                        $error = 'Kode SKU atau slug sudah digunakan. Periksa data produk.';
+                    } else {
+                        $error = 'Produk gagal disimpan. Periksa kembali data database.';
+                    }
+
+                    mysqli_stmt_close($stmt);
+                }
+            }
+        } elseif ($aksi === 'nonaktifkan') {
+            $id = (int)($_POST['id'] ?? 0);
+
+            if ($id > 0) {
+                $stmt = mysqli_prepare(
+                    $conn,
+                    "UPDATE products SET status = 'inactive' WHERE id = ?"
+                );
+
+                mysqli_stmt_bind_param($stmt, 'i', $id);
+
+                if (mysqli_stmt_execute($stmt)) {
+                    mysqli_stmt_close($stmt);
+                    header('Location: produk.php?dinonaktifkan=1');
+                    exit;
+                }
+
+                mysqli_stmt_close($stmt);
+                $error = 'Produk gagal dinonaktifkan.';
+            } else {
+                $error = 'ID produk tidak valid.';
+            }
+        }
+    }
+}
+
+// Pesan hasil proses
+if (isset($_GET['berhasil'])) {
+    $pesan = 'Data produk berhasil disimpan.';
+} elseif (isset($_GET['dinonaktifkan'])) {
+    $pesan = 'Produk berhasil dinonaktifkan. Riwayat data tetap tersimpan.';
+}
+
+// Ambil data produk untuk diedit
+if (isset($_GET['edit']) && ctype_digit($_GET['edit'])) {
+    $idEdit = (int)$_GET['edit'];
+
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT * FROM products WHERE id = ? LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmt, 'i', $idEdit);
+    mysqli_stmt_execute($stmt);
+
+    $resultEdit = mysqli_stmt_get_result($stmt);
+    $editProduk = mysqli_fetch_assoc($resultEdit);
+
+    mysqli_stmt_close($stmt);
+
+    if (!$editProduk) {
+        $error = 'Produk yang ingin diedit tidak ditemukan.';
+    }
+}
+
+// Ambil seluruh produk
+$sqlProduk = "SELECT
+                p.id,
+                p.name,
+                p.sku,
+                p.price,
+                p.discount_price,
+                p.stock,
+                p.status,
+                c.name AS category_name
+              FROM products p
+              LEFT JOIN categories c ON p.category_id = c.id
+              ORDER BY p.id DESC";
+
+$resultProduk = mysqli_query($conn, $sqlProduk);
+
+if (!$resultProduk) {
+    die('Gagal mengambil data produk.');
+}
+
+$totalProduk = mysqli_num_rows($resultProduk);
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -55,13 +285,13 @@ $totalProduk = mysqli_num_rows($result);
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
+    <link rel="stylesheet" href="admin.css">
+
     <style>
         :root {
             --teal: #25AFA5;
             --teal-dark: #187D79;
             --orange: #FF875C;
-            --yellow: #FFD166;
-            --purple: #8B83E8;
             --background: #F1F8F6;
             --dark: #263D3A;
             --muted: #829490;
@@ -83,15 +313,12 @@ $totalProduk = mysqli_num_rows($result);
             text-decoration: none;
         }
 
-        /* LAYOUT */
-
         .layout {
             display: flex;
             min-height: 100vh;
         }
 
         /* SIDEBAR */
-
         .sidebar {
             width: 255px;
             min-height: 100vh;
@@ -193,15 +420,12 @@ $totalProduk = mysqli_num_rows($result);
             line-height: 1.6;
         }
 
-        /* CONTENT */
-
+        /* KONTEN */
         .content {
             flex: 1;
             min-width: 0;
             padding: 30px 38px;
         }
-
-        /* TOPBAR */
 
         .topbar {
             display: flex;
@@ -254,8 +478,6 @@ $totalProduk = mysqli_num_rows($result);
             font-size: 11px;
         }
 
-        /* BREADCRUMB */
-
         .breadcrumb {
             font-size: 12px;
             color: var(--muted);
@@ -266,8 +488,6 @@ $totalProduk = mysqli_num_rows($result);
             color: var(--teal-dark);
             font-weight: 800;
         }
-
-        /* PAGE BANNER */
 
         .page-banner {
             background: linear-gradient(115deg, #25AFA5, #47C2B2);
@@ -298,8 +518,143 @@ $totalProduk = mysqli_num_rows($result);
             opacity: .8;
         }
 
-        /* TOOLBAR */
+        /* NOTIFIKASI */
+        .notice {
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
 
+        .notice.success {
+            color: #216b48;
+            background: #e3f6ed;
+            border: 1px solid #bce8d0;
+        }
+
+        .notice.failure {
+            color: #a33d35;
+            background: #fff0ed;
+            border: 1px solid #f4c9c2;
+        }
+
+        /* FORM PRODUK */
+        .form-card {
+            background: white;
+            border-radius: 18px;
+            padding: 23px;
+            margin-bottom: 25px;
+            border: 1px solid #EAF1EF;
+            box-shadow: 0 5px 20px rgba(40,80,70,.05);
+        }
+
+        .form-card h3 {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .form-card > p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        .product-form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .product-field {
+            min-width: 0;
+        }
+
+        .product-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .product-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: #405b58;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .product-field input,
+        .product-field select,
+        .product-field textarea {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            padding: 11px 13px;
+            border: 1px solid #dce8e5;
+            border-radius: 9px;
+            background: white;
+            color: #344b48;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .product-field input,
+        .product-field select {
+            height: 43px;
+        }
+
+        .product-field textarea {
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .product-field input:focus,
+        .product-field select:focus,
+        .product-field textarea:focus {
+            outline: none;
+            border-color: #359FA0;
+            box-shadow: 0 0 0 3px rgba(53,159,160,.12);
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .form-actions button,
+        .form-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-simpan {
+            color: white;
+            background: var(--teal-dark);
+        }
+
+        .btn-simpan:hover {
+            background: #126762;
+        }
+
+        .btn-batal {
+            color: #526461;
+            background: #edf2f1;
+        }
+
+        /* TOOLBAR DAN TABEL */
         .toolbar {
             display: flex;
             justify-content: space-between;
@@ -320,27 +675,14 @@ $totalProduk = mysqli_num_rows($result);
             margin-top: 3px;
         }
 
-        .btn-tambah {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--orange);
-            color: white;
-            padding: 12px 19px;
-            border-radius: 11px;
-            font-size: 13px;
+        .total-badge {
+            background: #DDF5EF;
+            color: #168D86;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 11px;
             font-weight: 800;
-            border: none;
-            transition: .25s;
         }
-
-        .btn-tambah:hover {
-            background: #F36E43;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(255,135,92,.25);
-        }
-
-        /* TABLE */
 
         .table-card {
             background: white;
@@ -348,27 +690,6 @@ $totalProduk = mysqli_num_rows($result);
             padding: 20px;
             box-shadow: 0 5px 20px rgba(40,80,70,.05);
             border: 1px solid #EAF1EF;
-        }
-
-        .table-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 17px;
-        }
-
-        .table-header strong {
-            font-size: 14px;
-        }
-
-        .total-badge {
-            background: #DDF5EF;
-            color: #168D86;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 800;
         }
 
         .table-wrapper {
@@ -392,14 +713,6 @@ $totalProduk = mysqli_num_rows($result);
             white-space: nowrap;
         }
 
-        th:first-child {
-            border-radius: 10px 0 0 0;
-        }
-
-        th:last-child {
-            border-radius: 0 10px 0 0;
-        }
-
         td {
             padding: 15px 13px;
             border-bottom: 1px solid #EDF2F0;
@@ -408,21 +721,8 @@ $totalProduk = mysqli_num_rows($result);
             vertical-align: middle;
         }
 
-        tbody tr {
-            transition: .2s;
-        }
-
         tbody tr:hover {
             background: #F8FCFB;
-        }
-
-        tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .nomor {
-            color: #96A8A3;
-            font-weight: 800;
         }
 
         .nama-produk {
@@ -472,7 +772,6 @@ $totalProduk = mysqli_num_rows($result);
             border-radius: 20px;
             font-size: 10px;
             font-weight: 900;
-            text-transform: capitalize;
             white-space: nowrap;
         }
 
@@ -486,13 +785,6 @@ $totalProduk = mysqli_num_rows($result);
             color: #D65A4D;
         }
 
-        .status.lain {
-            background: #FFF3D5;
-            color: #A87917;
-        }
-
-        /* ACTION BUTTON */
-
         .aksi {
             display: flex;
             align-items: center;
@@ -500,12 +792,15 @@ $totalProduk = mysqli_num_rows($result);
             white-space: nowrap;
         }
 
+        .aksi form {
+            margin: 0;
+        }
+
         .btn-edit,
-        .btn-hapus {
+        .btn-nonaktif {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 5px;
             padding: 8px 12px;
             border: none;
             border-radius: 8px;
@@ -513,7 +808,6 @@ $totalProduk = mysqli_num_rows($result);
             font-size: 11px;
             font-weight: 800;
             cursor: pointer;
-            transition: .2s;
         }
 
         .btn-edit {
@@ -521,27 +815,19 @@ $totalProduk = mysqli_num_rows($result);
             color: #7168CF;
         }
 
-        .btn-edit:hover {
-            background: #D8D4FF;
-        }
-
-        .btn-hapus {
+        .btn-nonaktif {
             background: #FFE7E3;
             color: #DC5A4B;
         }
 
-        .btn-hapus:hover {
-            background: #FFD4CE;
-        }
-
         .kosong {
             text-align: center;
-            padding: 50px 20px;
+            padding: 45px 20px;
         }
 
         .kosong-icon {
-            font-size: 45px;
-            margin-bottom: 12px;
+            font-size: 42px;
+            margin-bottom: 10px;
         }
 
         .kosong strong {
@@ -563,11 +849,13 @@ $totalProduk = mysqli_num_rows($result);
             padding: 25px 0 5px;
         }
 
-        /* RESPONSIVE */
-
         @media (max-width: 1100px) {
             .content {
                 padding: 25px;
+            }
+
+            .product-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
@@ -643,12 +931,27 @@ $totalProduk = mysqli_num_rows($result);
                 font-size: 45px;
             }
 
-            .table-card {
-                padding: 13px;
+            .product-form-grid {
+                grid-template-columns: 1fr;
             }
 
-            .toolbar {
-                align-items: flex-start;
+            .product-field.full {
+                grid-column: auto;
+            }
+
+            .form-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .form-actions button,
+            .form-actions a {
+                width: 100%;
+            }
+
+            .table-card,
+            .form-card {
+                padding: 14px;
             }
         }
     </style>
@@ -692,6 +995,16 @@ $totalProduk = mysqli_num_rows($result);
                 Kelola Pesanan
             </a>
 
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
             <a href="../index.php">
                 <span class="menu-icon">🌐</span>
                 Lihat Website
@@ -705,11 +1018,9 @@ $totalProduk = mysqli_num_rows($result);
 
     </aside>
 
-
     <!-- KONTEN -->
     <main class="content">
 
-        <!-- HEADER -->
         <header class="topbar">
             <div>
                 <h1>Kelola Produk</h1>
@@ -725,48 +1036,177 @@ $totalProduk = mysqli_num_rows($result);
             </div>
         </header>
 
-
-        <!-- BREADCRUMB -->
         <div class="breadcrumb">
             <a href="dashboard.php">Dashboard</a>
             &nbsp; / &nbsp; Kelola Produk
         </div>
 
-
-        <!-- BANNER -->
         <section class="page-banner">
             <div>
                 <h2>Manajemen Produk 📦</h2>
                 <p>Kelola produk, harga, stok, dan informasi barang toko kamu.</p>
             </div>
-
             <div class="banner-icon">🛍️</div>
         </section>
 
+        <?php if ($pesan !== ''): ?>
+            <div class="notice success"><?= e($pesan) ?></div>
+        <?php endif; ?>
 
-        <!-- TOOLBAR -->
+        <?php if ($error !== ''): ?>
+            <div class="notice failure"><?= e($error) ?></div>
+        <?php endif; ?>
+
+        <!-- FORM TAMBAH / EDIT -->
+        <section class="form-card">
+
+            <h3>
+                <?= $editProduk ? '✏️ Edit Produk' : '➕ Tambah Produk Baru' ?>
+            </h3>
+
+            <p>Isi informasi produk yang ingin ditambahkan atau diperbarui.</p>
+
+            <?php if (count($daftarKategori) === 0): ?>
+
+                <div class="notice failure">
+                    Belum ada kategori aktif. Tambahkan atau aktifkan kategori terlebih dahulu.
+                </div>
+
+            <?php else: ?>
+
+                <form method="POST" action="produk.php">
+
+                    <input type="hidden" name="csrf_token"
+                           value="<?= e($_SESSION['admin_csrf_token']) ?>">
+
+                    <input type="hidden" name="aksi" value="simpan">
+
+                    <input type="hidden" name="id"
+                           value="<?= e($editProduk['id'] ?? 0) ?>">
+
+                    <div class="product-form-grid">
+
+                        <div class="product-field">
+                            <label for="name">Nama Produk *</label>
+                            <input type="text" id="name" name="name"
+                                   maxlength="150" required
+                                   value="<?= e($editProduk['name'] ?? '') ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="category_id">Kategori *</label>
+                            <select id="category_id" name="category_id" required>
+                                <option value="">-- Pilih Kategori --</option>
+
+                                <?php foreach ($daftarKategori as $kategori): ?>
+                                    <option value="<?= e($kategori['id']) ?>"
+                                        <?= (string)($editProduk['category_id'] ?? '') ===
+                                            (string)$kategori['id'] ? 'selected' : '' ?>>
+                                        <?= e($kategori['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+
+                            </select>
+                        </div>
+
+                        <div class="product-field">
+                            <label for="sku">Kode SKU</label>
+                            <input type="text" id="sku" name="sku"
+                                   maxlength="50"
+                                   value="<?= e($editProduk['sku'] ?? '') ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="price">Harga Normal (Rp) *</label>
+                            <input type="number" id="price" name="price"
+                                   min="0" step="0.01" required
+                                   value="<?= e($editProduk['price'] ?? '') ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="discount_price">Harga Diskon (Rp)</label>
+                            <input type="number" id="discount_price"
+                                   name="discount_price" min="0" step="0.01"
+                                   value="<?= e($editProduk['discount_price'] ?? '') ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="stock">Stok *</label>
+                            <input type="number" id="stock" name="stock"
+                                   min="0" step="1" required
+                                   value="<?= e($editProduk['stock'] ?? 0) ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="weight">Berat (gram)</label>
+                            <input type="number" id="weight" name="weight"
+                                   min="0" step="1"
+                                   value="<?= e($editProduk['weight'] ?? '') ?>">
+                        </div>
+
+                        <div class="product-field">
+                            <label for="status">Status Produk</label>
+                            <select id="status" name="status">
+                                <option value="active"
+                                    <?= ($editProduk['status'] ?? 'active') === 'active'
+                                        ? 'selected' : '' ?>>
+                                    Aktif
+                                </option>
+
+                                <option value="inactive"
+                                    <?= ($editProduk['status'] ?? '') === 'inactive'
+                                        ? 'selected' : '' ?>>
+                                    Tidak Aktif
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="description">Deskripsi Produk</label>
+                            <textarea id="description" name="description"><?= e($editProduk['description'] ?? '') ?></textarea>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="shipping_info">Informasi Pengiriman</label>
+                            <textarea id="shipping_info" name="shipping_info"><?= e($editProduk['shipping_info'] ?? '') ?></textarea>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="return_policy">Kebijakan Pengembalian</label>
+                            <textarea id="return_policy" name="return_policy"><?= e($editProduk['return_policy'] ?? '') ?></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-simpan">
+                            <?= $editProduk ? 'Simpan Perubahan' : 'Tambah Produk' ?>
+                        </button>
+
+                        <?php if ($editProduk): ?>
+                            <a href="produk.php" class="btn-batal">Batal Edit</a>
+                        <?php endif; ?>
+                    </div>
+
+                </form>
+
+            <?php endif; ?>
+
+        </section>
+
+        <!-- DAFTAR PRODUK -->
         <section class="toolbar">
             <div>
                 <h3>Daftar Produk</h3>
                 <p>Seluruh produk yang tersimpan di database.</p>
             </div>
 
-            <a href="tambah-produk.php" class="btn-tambah">
-                <span>＋</span> Tambah Produk
-            </a>
+            <span class="total-badge">
+                <?= $totalProduk ?> Produk
+            </span>
         </section>
 
-
-        <!-- TABEL PRODUK -->
         <section class="table-card">
-
-            <div class="table-header">
-                <strong>📋 Data Produk SembakoKita</strong>
-
-                <span class="total-badge">
-                    <?= $totalProduk ?> Produk
-                </span>
-            </div>
 
             <div class="table-wrapper">
 
@@ -791,7 +1231,7 @@ $totalProduk = mysqli_num_rows($result);
 
                         <?php $no = 1; ?>
 
-                        <?php while ($p = mysqli_fetch_assoc($result)): ?>
+                        <?php while ($p = mysqli_fetch_assoc($resultProduk)): ?>
 
                             <?php
                                 $statusProduk = strtolower(trim($p['status'] ?? ''));
@@ -807,7 +1247,7 @@ $totalProduk = mysqli_num_rows($result);
                             ?>
 
                             <tr>
-                                <td class="nomor"><?= $no++ ?></td>
+                                <td><?= $no++ ?></td>
 
                                 <td class="nama-produk">
                                     <?= e($p['name']) ?>
@@ -841,7 +1281,7 @@ $totalProduk = mysqli_num_rows($result);
 
                                 <td>
                                     <span class="status <?= $classStatus ?>">
-                                        <?= e($p['status'] ?? '-') ?>
+                                        <?= $classStatus === 'aktif' ? 'Aktif' : 'Tidak Aktif' ?>
                                     </span>
                                 </td>
 
@@ -849,31 +1289,34 @@ $totalProduk = mysqli_num_rows($result);
                                     <div class="aksi">
 
                                         <a class="btn-edit"
-                                           href="edit-produk.php?id=<?= (int)$p['id'] ?>">
+                                           href="produk.php?edit=<?= (int)$p['id'] ?>">
                                             ✏️ Edit
                                         </a>
 
-                                        <form action="../proses/hapus-produk.php"
-                                              method="POST"
-                                              onsubmit="return confirm('Yakin ingin menghapus produk ini?');">
+                                        <?php if ($p['status'] === 'active'): ?>
 
-                                            <input type="hidden"
-                                                   name="csrf_token"
-                                                   value="<?= e($_SESSION['admin_csrf_token']) ?>">
+                                            <form method="POST" action="produk.php"
+                                                  onsubmit="return confirm('Nonaktifkan produk ini? Riwayat data tetap tersimpan.');">
 
-                                            <input type="hidden"
-                                                   name="id"
-                                                   value="<?= (int)$p['id'] ?>">
+                                                <input type="hidden" name="csrf_token"
+                                                       value="<?= e($_SESSION['admin_csrf_token']) ?>">
 
-                                            <button type="submit" class="btn-hapus">
-                                                🗑️ Hapus
-                                            </button>
+                                                <input type="hidden" name="aksi"
+                                                       value="nonaktifkan">
 
-                                        </form>
+                                                <input type="hidden" name="id"
+                                                       value="<?= (int)$p['id'] ?>">
+
+                                                <button type="submit" class="btn-nonaktif">
+                                                    Nonaktifkan
+                                                </button>
+
+                                            </form>
+
+                                        <?php endif; ?>
 
                                     </div>
                                 </td>
-
                             </tr>
 
                         <?php endwhile; ?>
@@ -896,7 +1339,6 @@ $totalProduk = mysqli_num_rows($result);
             </div>
 
         </section>
-
 
         <footer>
             © <?= date('Y') ?> SembakoKita. All Rights Reserved.

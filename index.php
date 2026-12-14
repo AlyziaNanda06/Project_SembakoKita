@@ -77,7 +77,6 @@ function e($teks) {
         <button type="submit">Cari</button>
     </form>
 
-    
 <nav class="nav-menu">
     <a href="index.php">Beranda</a>
     <a href="produk.php">Produk</a>

@@ -9,6 +9,9 @@ if (!isset($_SESSION['admin_id'])) {
     header("Location: ../login.php");
     exit;
 }
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
 
 // Menghitung jumlah data
 function hitungData($conn, $sql) {
@@ -669,6 +672,15 @@ $pesananPending = hitungData(
                 <span class="menu-icon">🛍️</span>
                 Kelola Pesanan
             </a>
+            <a href="pelanggan.php">
+    <span class="menu-icon">👥</span>
+    Data Pelanggan
+</a>
+
+<a href="laporan.php">
+    <span class="menu-icon">📊</span>
+    Laporan Penjualan
+</a>
 
             <a href="../index.php">
                 <span class="menu-icon">🌐</span>

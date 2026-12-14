@@ -1,0 +1,265 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --mint: #8AD6D1;
+    --teal: #359FA0;
+    --dark-teal: #187D79;
+    --cream: #FFF0C5;
+    --orange: #FF8C52;
+    --text: #263B3B;
+    --muted: #71817F;
+    --background: #F4F8F7;
+    --white: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Nunito Sans', sans-serif;
+    background: var(--background);
+    color: var(--text);
+}
+
+.admin-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--dark-teal);
+    color: white;
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    padding: 0 10px 28px;
+}
+
+.sidebar-brand h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+}
+
+.sidebar-brand p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: #D5F0EC;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    color: #E8F6F4;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 700;
+    transition: .2s;
+}
+
+.sidebar-menu a:hover,
+.sidebar-menu a.active {
+    background: rgba(255,255,255,.17);
+    color: white;
+}
+
+.sidebar-menu .menu-icon {
+    width: 24px;
+    text-align: center;
+    font-size: 18px;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.sidebar-bottom a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    color: #FFD0C5;
+    text-decoration: none;
+    font-weight: 800;
+    border-top: 1px solid rgba(255,255,255,.2);
+}
+
+.admin-content {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+.admin-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 28px;
+}
+
+.admin-panel {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.04);
+}
+
+.admin-content h1 {
+    margin-top: 0;
+    font-size: 28px;
+}
+
+.admin-content h2 {
+    font-size: 21px;
+}
+
+.admin-content p {
+    color: var(--muted);
+}
+
+.admin-content button,
+.admin-content .button {
+    display: inline-block;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 9px;
+    background: var(--teal);
+    color: white;
+    text-decoration: none;
+    font-family: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.admin-content .orange {
+    background: var(--orange);
+}
+
+.admin-content .gray {
+    background: #687776;
+}
+
+.admin-content .danger {
+    background: #B9473C;
+}
+
+.admin-content input,
+.admin-content select,
+.admin-content textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid #D5DFDD;
+    border-radius: 9px;
+    font: inherit;
+    background: white;
+}
+
+.admin-content label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 800;
+}
+
+.admin-content .notice {
+    padding: 13px 16px;
+    border-radius: 9px;
+    margin-bottom: 18px;
+}
+
+.admin-content .success {
+    background: #E3F6ED;
+    color: #216B48;
+}
+
+.admin-content .failure {
+    background: #FFF0ED;
+    color: #A63329;
+}
+
+.admin-content .table-wrap {
+    overflow-x: auto;
+}
+
+.admin-content table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.admin-content th,
+.admin-content td {
+    padding: 13px;
+    border-bottom: 1px solid #E7EEEC;
+    text-align: left;
+}
+
+.admin-content th {
+    background: #F1F8F7;
+}
+
+@media (max-width: 760px) {
+    .sidebar {
+        width: 190px;
+        min-width: 190px;
+        padding: 20px 10px;
+    }
+
+    .admin-content {
+        padding: 20px 14px;
+    }
+}
+
+@media (max-width: 520px) {
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .sidebar-bottom {
+        margin-top: 15px;
+    }
+}
+/* ========================================
+   SELECT STATUS PESANAN
+======================================== */
+
+.admin-content table select {
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+    padding: 9px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.admin-content table button {
+    padding: 9px 13px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.admin-content table td {
+    vertical-align: middle;
+}

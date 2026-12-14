@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "../koneksi.php";
+require_once __DIR__ . "/../koneksi.php";
 
 // Cek login admin
 if (!isset($_SESSION["admin_id"])) {
@@ -9,11 +9,12 @@ if (!isset($_SESSION["admin_id"])) {
     exit;
 }
 
-// Token keamanan form
+// Token CSRF
 if (empty($_SESSION["admin_csrf_token"])) {
     $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 }
 
+// Fungsi bantuan
 function e($value) {
     return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
@@ -30,7 +31,10 @@ function ambilPilihanEnum($conn, $kolom) {
         return [];
     }
 
-    $result = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE '$kolom'");
+    $result = mysqli_query(
+        $conn,
+        "SHOW COLUMNS FROM orders LIKE '$kolom'"
+    );
 
     if (!$result || mysqli_num_rows($result) === 0) {
         return [];
@@ -49,11 +53,149 @@ function ambilPilihanEnum($conn, $kolom) {
 $statusPilihan = ambilPilihanEnum($conn, "status");
 $pembayaranPilihan = ambilPilihanEnum($conn, "payment_status");
 
-// Pesan notifikasi
+// Notifikasi
 $pesan = $_SESSION["pesanan_pesan"] ?? "";
 $error = $_SESSION["pesanan_error"] ?? "";
 
-unset($_SESSION["pesanan_pesan"], $_SESSION["pesanan_error"]);
+unset(
+    $_SESSION["pesanan_pesan"],
+    $_SESSION["pesanan_error"]
+);
+
+// PROSES PERUBAHAN STATUS PESANAN
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $token = $_POST["csrf_token"] ?? "";
+
+    if (!hash_equals($_SESSION["admin_csrf_token"], $token)) {
+
+        $error = "Permintaan tidak valid. Silakan muat ulang halaman.";
+
+    } else {
+
+        $id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
+        $jenis = $_POST["jenis"] ?? "";
+        $nilai = $_POST["nilai"] ?? "";
+
+        if (!$id || $id < 1) {
+
+            $error = "ID pesanan tidak valid.";
+
+        } elseif ($jenis !== "status") {
+
+            $error = "Jenis perubahan tidak valid.";
+
+        } elseif (!in_array($nilai, $statusPilihan, true)) {
+
+            $error = "Pilihan status tidak valid.";
+
+        } else {
+
+            mysqli_begin_transaction($conn);
+
+            try {
+
+                // Ambil dan kunci data pesanan
+                $stmtCek = mysqli_prepare(
+                    $conn,
+                    "SELECT status, payment_status
+                     FROM orders
+                     WHERE id = ?
+                     FOR UPDATE"
+                );
+
+                if (!$stmtCek) {
+                    throw new Exception("Gagal memeriksa data pesanan.");
+                }
+
+                mysqli_stmt_bind_param($stmtCek, "i", $id);
+                mysqli_stmt_execute($stmtCek);
+
+                $resultCek = mysqli_stmt_get_result($stmtCek);
+                $dataCek = mysqli_fetch_assoc($resultCek);
+
+                mysqli_stmt_close($stmtCek);
+
+                if (!$dataCek) {
+                    throw new Exception("Pesanan tidak ditemukan.");
+                }
+
+                $statusLama = $dataCek["status"];
+                $statusBayar = $dataCek["payment_status"];
+
+                // Aturan perubahan status
+                $transisi = [
+                    "pending" => ["diproses"],
+                    "diproses" => ["dikirim"],
+                    "dikirim" => ["selesai"],
+                    "selesai" => []
+                ];
+
+                if ($nilai === $statusLama) {
+                    throw new Exception(
+                        "Status pesanan tidak mengalami perubahan."
+                    );
+                }
+
+                if (
+                    !isset($transisi[$statusLama]) ||
+                    !in_array($nilai, $transisi[$statusLama], true)
+                ) {
+                    throw new Exception(
+                        "Perubahan status pesanan tidak diperbolehkan."
+                    );
+                }
+
+                // Pembayaran harus dikonfirmasi sebelum pesanan diproses
+                if (
+                    $statusLama === "pending" &&
+                    $statusBayar !== "sudah_bayar"
+                ) {
+                    throw new Exception(
+                        "Pesanan belum dapat diproses karena pembayaran belum dikonfirmasi."
+                    );
+                }
+
+                // Update status pesanan
+                $stmtUpdate = mysqli_prepare(
+                    $conn,
+                    "UPDATE orders SET status = ? WHERE id = ?"
+                );
+
+                if (!$stmtUpdate) {
+                    throw new Exception("Gagal menyiapkan perubahan status.");
+                }
+
+                mysqli_stmt_bind_param(
+                    $stmtUpdate,
+                    "si",
+                    $nilai,
+                    $id
+                );
+
+                if (
+                    !mysqli_stmt_execute($stmtUpdate) ||
+                    mysqli_stmt_affected_rows($stmtUpdate) !== 1
+                ) {
+                    mysqli_stmt_close($stmtUpdate);
+                    throw new Exception("Gagal memperbarui status pesanan.");
+                }
+
+                mysqli_stmt_close($stmtUpdate);
+
+                mysqli_commit($conn);
+
+                $pesan = "Status pesanan berhasil diperbarui.";
+
+            } catch (Throwable $exception) {
+
+                mysqli_rollback($conn);
+                $error = $exception->getMessage();
+
+            }
+        }
+    }
+}
 
 // Pencarian pesanan
 $cari = trim($_GET["cari"] ?? "");
@@ -84,22 +226,29 @@ if ($resultStatistik) {
     );
 }
 
-// Mengambil data pesanan
+// Ambil data pesanan dan pembayaran terbaru
 $sql = "
     SELECT
         o.id,
         o.user_id,
         o.invoice_number,
+        o.receiver_name,
+        o.receiver_phone,
+        o.shipping_address,
         o.total_price,
         o.shipping_cost,
         o.grand_total,
         o.status,
         o.payment_status,
-        o.receiver_name,
-        o.receiver_phone,
-        o.shipping_address,
-        o.created_at
+        o.created_at,
+        p.method AS payment_method
     FROM orders o
+    LEFT JOIN payments p
+        ON p.id = (
+            SELECT MAX(p2.id)
+            FROM payments p2
+            WHERE p2.order_id = o.id
+        )
 ";
 
 if ($cari !== "") {
@@ -124,6 +273,8 @@ if ($cari !== "") {
 
 mysqli_stmt_execute($stmt);
 $resultPesanan = mysqli_stmt_get_result($stmt);
+
+$totalDitemukan = mysqli_num_rows($resultPesanan);
 ?>
 
 <!DOCTYPE html>
@@ -138,567 +289,579 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: "Nunito Sans", Arial, sans-serif;
-            background: #F1F8F6;
-            color: #263D3A;
-        }
-
-        a {
-            text-decoration: none;
-        }
-
-        /* SIDEBAR */
-        .sidebar {
-            width: 260px;
-            height: 100vh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            background: #187D79;
-            color: white;
-            padding: 25px 20px;
-            display: flex;
-            flex-direction: column;
-            z-index: 10;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 5px 5px 25px;
-            border-bottom: 1px solid rgba(255,255,255,.18);
-        }
-
-        .brand-icon {
-            width: 43px;
-            height: 43px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255,255,255,.16);
-            border-radius: 13px;
-            font-size: 23px;
-            flex-shrink: 0;
-        }
-
-        .brand h2 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 900;
-        }
-
-        .brand span {
-            display: block;
-            margin-top: 3px;
-            color: #C5EAE4;
-            font-size: 10px;
-            letter-spacing: 1.5px;
-            font-weight: 800;
-        }
-
-        .menu-label {
-            margin: 28px 10px 13px;
-            color: #B7E0DB;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 1.3px;
-        }
-
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-        }
-
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 13px 14px;
-            color: #E5F5F2;
-            border-radius: 11px;
-            font-size: 14px;
-            font-weight: 700;
-            transition: .2s;
-        }
-
-        .menu a:hover {
-            background: rgba(255,255,255,.13);
-            transform: translateX(3px);
-        }
-
-        .menu a.active {
-            background: white;
-            color: #187D79;
-            box-shadow: 0 5px 15px rgba(0,0,0,.08);
-        }
-
-        .menu-icon {
-            width: 23px;
-            text-align: center;
-            font-size: 17px;
-            flex-shrink: 0;
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            padding: 18px 10px 0;
-            border-top: 1px solid rgba(255,255,255,.18);
-            color: #C5EAE4;
-            font-size: 12px;
-        }
-
-        .sidebar-bottom strong {
-            color: white;
-            font-size: 13px;
-        }
-
-        .sidebar-bottom p {
-            line-height: 1.6;
-            margin-bottom: 0;
-        }
-
-        /* KONTEN UTAMA */
-        .main {
-            margin-left: 260px;
-            padding: 30px 35px;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 28px;
-        }
-
-        .topbar small {
-            color: #7D9691;
-            font-size: 13px;
-        }
-
-        .admin-label {
-            background: white;
-            padding: 10px 16px;
-            border-radius: 30px;
-            color: #187D79;
-            font-size: 13px;
-            font-weight: 800;
-            box-shadow: 0 3px 12px rgba(35,90,80,.05);
-        }
-
-        .page-heading {
-            margin-bottom: 25px;
-        }
-
-        .page-heading h1 {
-            margin: 0 0 7px;
-            font-size: 29px;
-            font-weight: 900;
-        }
-
-        .page-heading p {
-            margin: 0;
-            color: #81938F;
-            font-size: 14px;
-        }
-
-        /* STATISTIK */
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 17px;
-            margin-bottom: 25px;
-        }
-
-        .stat-card {
-            background: white;
-            padding: 20px;
-            border-radius: 17px;
-            box-shadow: 0 5px 20px rgba(35,90,80,.05);
-            display: flex;
-            align-items: center;
-            gap: 13px;
-        }
-
-        .stat-icon {
-            width: 49px;
-            height: 49px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 14px;
-            font-size: 22px;
-            flex-shrink: 0;
-        }
-
-        .icon-purple {
-            background: #EFEDFF;
-        }
-
-        .icon-orange {
-            background: #FFF0E8;
-        }
-
-        .icon-blue {
-            background: #E7F2FF;
-        }
-
-        .icon-green {
-            background: #E2F7ED;
-        }
-
-        .stat-card p {
-            margin: 0 0 4px;
-            color: #8A9B97;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .stat-card strong {
-            font-size: 25px;
-            font-weight: 900;
-        }
-
-        /* PANEL */
-        .card {
-            background: white;
-            padding: 24px;
-            border-radius: 18px;
-            box-shadow: 0 5px 20px rgba(35,90,80,.05);
-            margin-bottom: 22px;
-        }
-
-        .card-heading {
-            margin-bottom: 18px;
-        }
-
-        .card-heading h2 {
-            margin: 0 0 5px;
-            font-size: 18px;
-            font-weight: 900;
-        }
-
-        .card-heading p {
-            margin: 0;
-            color: #8A9B97;
-            font-size: 12px;
-        }
-
-        .muted {
-            color: #81938F;
-        }
-
-        /* PENCARIAN */
-        .search-form {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        input[type="text"] {
-            flex: 1;
-            min-width: 200px;
-            padding: 12px 14px;
-            border: 1px solid #DCE9E5;
-            border-radius: 10px;
-            outline: none;
-            font-family: inherit;
-            font-size: 13px;
-            background: #FBFDFC;
-        }
-
-        input[type="text"]:focus {
-            border-color: #25AFA5;
-            box-shadow: 0 0 0 3px rgba(37,175,165,.12);
-        }
-
-        /* TOMBOL */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            border: none;
-            padding: 10px 14px;
-            border-radius: 9px;
-            background: #25AFA5;
-            color: white;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 800;
-            cursor: pointer;
-            transition: .2s;
-            white-space: nowrap;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            filter: brightness(.96);
-        }
-
-        .btn-search {
-            background: #25AFA5;
-        }
-
-        .btn-secondary {
-            background: #EDF1F0;
-            color: #60716D;
-        }
-
-        .btn-detail {
-            background: #8B83E8;
-        }
-
-        .btn-save {
-            background: #25AFA5;
-            padding: 8px 12px;
-        }
-
-        /* NOTIFIKASI */
-        .alert {
-            padding: 13px 17px;
-            border-radius: 11px;
-            margin-bottom: 18px;
-            font-size: 13px;
-            font-weight: 700;
-            background: #E3F7EB;
-            color: #23734B;
-            border: 1px solid #C7EBD6;
-        }
-
-        .alert-error {
-            background: #FFF0ED;
-            color: #A63329;
-            border: 1px solid #F7D5CE;
-        }
-
-        /* TABEL */
-        .table-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .table-heading h2 {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 900;
-        }
-
-        .total-label {
-            background: #E5F7F3;
-            color: #187D79;
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 900;
-            white-space: nowrap;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            min-width: 1300px;
-            border-collapse: collapse;
-        }
-
-        th {
-            padding: 13px 12px;
-            background: #F1F8F6;
-            color: #69817B;
-            font-size: 11px;
-            font-weight: 900;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        th:first-child {
-            border-radius: 9px 0 0 9px;
-        }
-
-        th:last-child {
-            border-radius: 0 9px 9px 0;
-        }
-
-        td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #EDF2F0;
-            font-size: 12px;
-            vertical-align: middle;
-        }
-
-        tbody tr:hover {
-            background: #FAFCFB;
-        }
-
-        .invoice {
-            color: #187D79;
-            font-weight: 900;
-        }
-
-        .receiver-name {
-            font-weight: 900;
-            color: #304943;
-        }
-
-        .receiver-phone {
-            display: inline-block;
-            margin-top: 4px;
-            color: #94A39F;
-            font-size: 11px;
-        }
-
-        .total-payment {
-            color: #187D79;
-            font-weight: 900;
-        }
-
-        .status-form {
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-            align-items: flex-start;
-        }
-
-        select {
-            width: 145px;
-            padding: 9px 10px;
-            border: 1px solid #DCE9E5;
-            border-radius: 9px;
-            background: #FBFDFC;
-            color: #425A55;
-            font-family: inherit;
-            font-size: 11px;
-            outline: none;
-        }
-
-        select:focus {
-            border-color: #25AFA5;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 35px 15px;
-            color: #91A19D;
-        }
-
-        .empty-icon {
-            display: block;
-            font-size: 30px;
-            margin-bottom: 8px;
-        }
-
-        /* RESPONSIVE */
-        @media (max-width: 1150px) {
-            .stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 850px) {
-            .sidebar {
-                width: 75px;
-                padding: 20px 10px;
-            }
-
-            .brand {
-                justify-content: center;
-                padding: 0 0 20px;
-            }
-
-            .brand h2,
-            .brand span,
-            .menu-label,
-            .sidebar-bottom {
-                display: none;
-            }
-
-            .menu a {
-                justify-content: center;
-                padding: 13px 5px;
-                font-size: 0;
-            }
-
-            .menu-icon {
-                font-size: 20px;
-            }
-
-            .main {
-                margin-left: 75px;
-                padding: 25px 20px;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .main {
-                padding: 20px 13px;
-            }
-
-            .stats {
-                gap: 10px;
-            }
-
-            .stat-card {
-                padding: 13px;
-                gap: 9px;
-            }
-
-            .stat-icon {
-                width: 39px;
-                height: 39px;
-                font-size: 18px;
-            }
-
-            .stat-card strong {
-                font-size: 21px;
-            }
-
-            .stat-card p {
-                font-size: 10px;
-            }
-
-            .page-heading h1 {
-                font-size: 24px;
-            }
-
-            .card {
-                padding: 17px;
-            }
-
-            .topbar {
-                align-items: flex-start;
-            }
-
-            .admin-label {
-                font-size: 11px;
-            }
-
-            .search-form {
-                flex-direction: column;
-            }
-
-            .search-form input,
-            .search-form .btn {
-                width: 100%;
-            }
-        }
-    </style>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Nunito Sans", Arial, sans-serif;
+    background: #F1F8F6;
+    color: #263D3A;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 260px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #187D79;
+    color: white;
+    padding: 25px 20px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    overflow-y: auto;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 5px 25px;
+    border-bottom: 1px solid rgba(255,255,255,.18);
+}
+
+.brand-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,.16);
+    border-radius: 13px;
+    font-size: 23px;
+    flex-shrink: 0;
+}
+
+.brand h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+}
+
+.brand span {
+    display: block;
+    margin-top: 3px;
+    color: #C5EAE4;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 800;
+}
+
+.menu-label {
+    margin: 28px 10px 13px;
+    color: #B7E0DB;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+}
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    color: #E5F5F2;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: .2s;
+}
+
+.menu a:hover {
+    background: rgba(255,255,255,.13);
+    transform: translateX(3px);
+}
+
+.menu a.active {
+    background: white;
+    color: #187D79;
+    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+}
+
+.menu-icon {
+    width: 23px;
+    text-align: center;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 18px 10px 0;
+    border-top: 1px solid rgba(255,255,255,.18);
+}
+
+.sidebar-bottom p {
+    color: #C5EAE4;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.sidebar-bottom form {
+    margin-top: 15px;
+}
+
+.logout-btn {
+    width: 100%;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(255,255,255,.12);
+    color: #FFD0C5;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+}
+
+.logout-btn:hover {
+    background: rgba(255,255,255,.2);
+}
+
+/* KONTEN UTAMA */
+.main {
+    margin-left: 260px;
+    padding: 30px 35px;
+    min-height: 100vh;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 28px;
+}
+
+.topbar small {
+    color: #7D9691;
+    font-size: 13px;
+}
+
+.admin-label {
+    background: white;
+    padding: 10px 16px;
+    border-radius: 30px;
+    color: #187D79;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 3px 12px rgba(35,90,80,.05);
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.page-heading h1 {
+    margin: 0 0 7px;
+    font-size: 29px;
+    font-weight: 900;
+}
+
+.page-heading p {
+    margin: 0;
+    color: #81938F;
+    font-size: 14px;
+}
+
+/* STATISTIK */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 17px;
+    box-shadow: 0 5px 20px rgba(35,90,80,.05);
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.stat-icon {
+    width: 49px;
+    height: 49px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.icon-purple { background: #EFEDFF; }
+.icon-orange { background: #FFF0E8; }
+.icon-blue { background: #E7F2FF; }
+.icon-green { background: #E2F7ED; }
+
+.stat-card p {
+    margin: 0 0 4px;
+    color: #8A9B97;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stat-card strong {
+    font-size: 25px;
+    font-weight: 900;
+}
+
+/* PANEL */
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(35,90,80,.05);
+    margin-bottom: 22px;
+}
+
+.card-heading {
+    margin-bottom: 18px;
+}
+
+.card-heading h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.card-heading p {
+    margin: 0;
+    color: #8A9B97;
+    font-size: 12px;
+}
+
+/* PENCARIAN */
+.search-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 14px;
+    border: 1px solid #DCE9E5;
+    border-radius: 10px;
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+    background: #FBFDFC;
+}
+
+input[type="text"]:focus {
+    border-color: #25AFA5;
+    box-shadow: 0 0 0 3px rgba(37,175,165,.12);
+}
+
+/* TOMBOL */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: #25AFA5;
+    color: white;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+    white-space: nowrap;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(.96);
+}
+
+.btn-search { background: #25AFA5; }
+.btn-secondary { background: #EDF1F0; color: #60716D; }
+.btn-detail { background: #8B83E8; }
+.btn-save { background: #25AFA5; padding: 9px 12px; }
+
+/* NOTIFIKASI */
+.alert {
+    padding: 13px 17px;
+    border-radius: 11px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #E3F7EB;
+    color: #23734B;
+    border: 1px solid #C7EBD6;
+}
+
+.alert-error {
+    background: #FFF0ED;
+    color: #A63329;
+    border: 1px solid #F7D5CE;
+}
+
+/* TABEL */
+.table-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.table-heading h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.total-label {
+    background: #E5F7F3;
+    color: #187D79;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+}
+
+table {
+    width: 100%;
+    min-width: 1450px;
+    border-collapse: collapse;
+}
+
+th {
+    padding: 13px 12px;
+    background: #F1F8F6;
+    color: #69817B;
+    font-size: 11px;
+    font-weight: 900;
+    text-align: left;
+    white-space: nowrap;
+}
+
+td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #EDF2F0;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+tbody tr:hover {
+    background: #FAFCFB;
+}
+
+.invoice {
+    color: #187D79;
+    font-weight: 900;
+}
+
+.receiver-name {
+    font-weight: 900;
+    color: #304943;
+}
+
+.receiver-phone {
+    display: inline-block;
+    margin-top: 4px;
+    color: #94A39F;
+    font-size: 11px;
+}
+
+.total-payment {
+    color: #187D79;
+    font-weight: 900;
+}
+
+.status-form {
+    margin: 0;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+}
+
+select {
+    width: 135px;
+    padding: 9px 10px;
+    border: 1px solid #DCE9E5;
+    border-radius: 9px;
+    background: #FBFDFC;
+    color: #425A55;
+    font-family: inherit;
+    font-size: 11px;
+    outline: none;
+}
+
+select:focus {
+    border-color: #25AFA5;
+}
+
+.order-status,
+.payment-paid,
+.payment-pending {
+    display: inline-block;
+    padding: 7px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.order-status {
+    background: #E5F3F2;
+    color: #187D79;
+}
+
+.payment-paid {
+    background: #E3F6ED;
+    color: #216B48;
+}
+
+.payment-pending {
+    background: #FFF0D8;
+    color: #A56B17;
+}
+
+.empty {
+    text-align: center;
+    padding: 35px 15px;
+    color: #91A19D;
+}
+
+.empty-icon {
+    display: block;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1150px) {
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 850px) {
+    .sidebar {
+        width: 75px;
+        padding: 20px 10px;
+    }
+
+    .brand {
+        justify-content: center;
+        padding: 0 0 20px;
+    }
+
+    .brand h2,
+    .brand span,
+    .menu-label,
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .menu a {
+        justify-content: center;
+        padding: 13px 5px;
+        font-size: 0;
+    }
+
+    .menu-icon {
+        font-size: 20px;
+    }
+
+    .main {
+        margin-left: 75px;
+        padding: 25px 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .main {
+        padding: 20px 13px;
+    }
+
+    .stats {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 13px;
+        gap: 9px;
+    }
+
+    .stat-icon {
+        width: 39px;
+        height: 39px;
+        font-size: 18px;
+    }
+
+    .stat-card strong {
+        font-size: 21px;
+    }
+
+    .stat-card p {
+        font-size: 10px;
+    }
+
+    .page-heading h1 {
+        font-size: 24px;
+    }
+
+    .card {
+        padding: 17px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+    }
+
+    .admin-label {
+        font-size: 11px;
+    }
+
+    .search-form {
+        flex-direction: column;
+    }
+
+    .search-form input,
+    .search-form .btn {
+        width: 100%;
+    }
+
+    .status-form {
+        align-items: flex-start;
+    }
+}
+</style>
 </head>
 
 <body>
@@ -717,6 +880,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
     <div class="menu-label">MENU UTAMA</div>
 
     <nav class="menu">
+
         <a href="dashboard.php">
             <span class="menu-icon">▦</span>
             Dashboard
@@ -737,15 +901,38 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
             Kelola Pesanan
         </a>
 
+        <a href="pelanggan.php">
+            <span class="menu-icon">👥</span>
+            Data Pelanggan
+        </a>
+
+        <a href="laporan.php">
+            <span class="menu-icon">📊</span>
+            Laporan Penjualan
+        </a>
+
         <a href="../index.php">
             <span class="menu-icon">🌐</span>
             Lihat Website
         </a>
+
     </nav>
 
     <div class="sidebar-bottom">
         <strong>🌱 SembakoKita</strong>
         <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
+
+        <form action="logout.php" method="POST">
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+            >
+
+            <button type="submit" class="logout-btn">
+                ↪ Logout
+            </button>
+        </form>
     </div>
 
 </aside>
@@ -848,13 +1035,14 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
             <h2>Daftar Pesanan</h2>
 
             <span class="total-label">
-                <?= mysqli_num_rows($resultPesanan) ?> Data Ditemukan
+                <?= $totalDitemukan ?> Data Ditemukan
             </span>
         </div>
 
         <div class="table-wrap">
 
             <table>
+
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -864,6 +1052,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                         <th>Total Produk</th>
                         <th>Ongkir</th>
                         <th>Total Bayar</th>
+                        <th>Metode Pembayaran</th>
                         <th>Tanggal</th>
                         <th>Status Pesanan</th>
                         <th>Status Pembayaran</th>
@@ -873,9 +1062,36 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 
                 <tbody>
 
-                <?php if (mysqli_num_rows($resultPesanan) > 0): ?>
+                <?php if ($totalDitemukan > 0): ?>
 
                     <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
+
+                        <?php
+                        $metode = $row["payment_method"] ?? "";
+
+                        if ($metode === "cod") {
+                            $namaMetode = "COD";
+                        } elseif (strpos($metode, "bank_") === 0) {
+                            $namaMetode = "Transfer " . strtoupper(substr($metode, 5));
+                        } else {
+                            $namaMetode = $metode !== ""
+                                ? $metode
+                                : "Belum dipilih";
+                        }
+
+                        $sudahBayar = $row["payment_status"] === "sudah_bayar";
+
+                        $statusSekarang = $row["status"];
+                        $pilihanTersedia = [$statusSekarang];
+
+                        if ($statusSekarang === "pending" && $sudahBayar) {
+                            $pilihanTersedia[] = "diproses";
+                        } elseif ($statusSekarang === "diproses") {
+                            $pilihanTersedia[] = "dikirim";
+                        } elseif ($statusSekarang === "dikirim") {
+                            $pilihanTersedia[] = "selesai";
+                        }
+                        ?>
 
                         <tr>
 
@@ -920,98 +1136,88 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                             </td>
 
                             <td>
+                                <?= e($namaMetode) ?>
+                            </td>
+
+                            <td>
                                 <?= e($row["created_at"]) ?>
                             </td>
 
+                            <!-- STATUS PESANAN -->
                             <td>
-                                <form
-                                    action="../proses/update-pesanan.php"
-                                    method="POST"
-                                    class="status-form"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-                                    >
 
-                                    <input
-                                        type="hidden"
-                                        name="id"
-                                        value="<?= (int)$row["id"] ?>"
-                                    >
+                                <?php if (count($pilihanTersedia) > 1): ?>
 
-                                    <input
-                                        type="hidden"
-                                        name="jenis"
-                                        value="status"
-                                    >
+                                    <form method="POST" class="status-form">
 
-                                    <select name="nilai" aria-label="Status pesanan">
-                                        <?php foreach ($statusPilihan as $pilihan): ?>
-                                            <option
-                                                value="<?= e($pilihan) ?>"
-                                                <?= $row["status"] === $pilihan ? "selected" : "" ?>
-                                            >
-                                                <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                        >
 
-                                    <button type="submit" class="btn btn-save">
-                                        Simpan
-                                    </button>
-                                </form>
+                                        <input
+                                            type="hidden"
+                                            name="id"
+                                            value="<?= (int)$row["id"] ?>"
+                                        >
+
+                                        <input
+                                            type="hidden"
+                                            name="jenis"
+                                            value="status"
+                                        >
+
+                                        <select name="nilai" aria-label="Status pesanan">
+
+                                            <?php foreach ($pilihanTersedia as $pilihan): ?>
+
+                                                <option
+                                                    value="<?= e($pilihan) ?>"
+                                                    <?= $statusSekarang === $pilihan ? "selected" : "" ?>
+                                                >
+                                                    <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
+                                                </option>
+
+                                            <?php endforeach; ?>
+
+                                        </select>
+
+                                        <button type="submit" class="btn btn-save">
+                                            Simpan
+                                        </button>
+
+                                    </form>
+
+                                <?php else: ?>
+
+                                    <span class="order-status">
+                                        <?= e(ucfirst(str_replace("_", " ", $statusSekarang))) ?>
+                                    </span>
+
+                                <?php endif; ?>
+
                             </td>
 
+                            <!-- STATUS PEMBAYARAN -->
                             <td>
-                                <form
-                                    action="../proses/update-pesanan.php"
-                                    method="POST"
-                                    class="status-form"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-                                    >
 
-                                    <input
-                                        type="hidden"
-                                        name="id"
-                                        value="<?= (int)$row["id"] ?>"
-                                    >
+                                <span class="<?= $sudahBayar ? "payment-paid" : "payment-pending" ?>">
+                                    <?= $sudahBayar ? "Sudah Bayar" : "Belum Bayar" ?>
+                                </span>
 
-                                    <input
-                                        type="hidden"
-                                        name="jenis"
-                                        value="payment_status"
-                                    >
-
-                                    <select name="nilai" aria-label="Status pembayaran">
-                                        <?php foreach ($pembayaranPilihan as $pilihan): ?>
-                                            <option
-                                                value="<?= e($pilihan) ?>"
-                                                <?= $row["payment_status"] === $pilihan ? "selected" : "" ?>
-                                            >
-                                                <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-
-                                    <button type="submit" class="btn btn-save">
-                                        Simpan
-                                    </button>
-                                </form>
                             </td>
 
+                            <!-- DETAIL -->
                             <td>
+
                                 <a
                                     class="btn btn-detail"
                                     href="detail-pesanan.php?id=<?= (int)$row["id"] ?>"
                                 >
                                     Detail
                                 </a>
+
                             </td>
 
                         </tr>
@@ -1021,7 +1227,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                 <?php else: ?>
 
                     <tr>
-                        <td colspan="11">
+                        <td colspan="12">
                             <div class="empty">
                                 <span class="empty-icon">🛍️</span>
                                 Belum ada pesanan atau pesanan tidak ditemukan.
@@ -1032,6 +1238,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                 <?php endif; ?>
 
                 </tbody>
+
             </table>
 
         </div>

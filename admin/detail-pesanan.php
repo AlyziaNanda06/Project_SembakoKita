@@ -9,6 +9,11 @@ if (!isset($_SESSION["admin_id"])) {
     exit;
 }
 
+// Token keamanan CSRF
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
+
 // Helper keamanan
 function e($value) {
     return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
@@ -28,6 +33,9 @@ function tanggalIndonesia($tanggal) {
     return date("d-m-Y H:i", strtotime($tanggal));
 }
 
+$pesanKonfirmasi = "";
+$errorKonfirmasi = "";
+
 // Ambil ID pesanan
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
 
@@ -35,21 +43,180 @@ if (!$id || $id < 1) {
     exit("ID pesanan tidak valid. <a href='pesanan.php'>Kembali</a>");
 }
 
-// Ambil informasi pesanan
+// Proses konfirmasi pembayaran oleh admin
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    ($_POST["aksi"] ?? "") === "konfirmasi_pembayaran"
+) {
+    $token = $_POST["csrf_token"] ?? "";
+
+    if (
+        empty($_SESSION["admin_csrf_token"]) ||
+        !hash_equals($_SESSION["admin_csrf_token"], $token)
+    ) {
+        $errorKonfirmasi = "Permintaan tidak valid. Silakan muat ulang halaman.";
+    } else {
+        mysqli_begin_transaction($conn);
+
+        try {
+            // Kunci data pesanan dan pembayaran selama proses konfirmasi
+            $stmtCek = mysqli_prepare(
+                $conn,
+                "SELECT
+                    o.payment_status,
+                    o.grand_total,
+                    p.amount,
+                    p.id AS payment_id,
+                    p.method,
+                    p.status AS payment_record_status,
+                    p.proof_image
+                 FROM orders o
+                 INNER JOIN payments p ON p.order_id = o.id
+                 WHERE o.id = ?
+                 ORDER BY p.id DESC
+                 LIMIT 1
+                 FOR UPDATE"
+            );
+
+            if (!$stmtCek) {
+                throw new Exception("Gagal memeriksa data pembayaran.");
+            }
+
+            mysqli_stmt_bind_param($stmtCek, "i", $id);
+            mysqli_stmt_execute($stmtCek);
+
+            $resultCek = mysqli_stmt_get_result($stmtCek);
+            $dataCek = mysqli_fetch_assoc($resultCek);
+
+            mysqli_stmt_close($stmtCek);
+
+            if (!$dataCek) {
+                throw new Exception("Data pembayaran tidak ditemukan.");
+            }
+
+            // Periksa status pembayaran
+            if (
+                $dataCek["payment_status"] === "sudah_bayar" ||
+                $dataCek["payment_record_status"] === "success"
+            ) {
+                throw new Exception("Pembayaran sudah dikonfirmasi sebelumnya.");
+            }
+
+            if ($dataCek["payment_record_status"] !== "pending") {
+                throw new Exception("Status pembayaran tidak dapat dikonfirmasi.");
+            }
+
+            // Pastikan nominal pembayaran sesuai total pesanan
+            $totalPesanan = (float)$dataCek["grand_total"];
+            $totalPembayaran = (float)$dataCek["amount"];
+
+            if (abs($totalPesanan - $totalPembayaran) > 0.01) {
+                throw new Exception(
+                    "Nominal pembayaran tidak sesuai dengan total pesanan."
+                );
+            }
+
+            // Validasi metode pembayaran
+            if (strpos($dataCek["method"], "bank_") === 0) {
+
+                // Transfer bank wajib memiliki bukti pembayaran
+                if (empty($dataCek["proof_image"])) {
+                    throw new Exception("Bukti transfer belum tersedia.");
+                }
+
+                $namaBukti = basename($dataCek["proof_image"]);
+                $lokasiBukti = "../uploads/bukti-pembayaran/" . $namaBukti;
+
+                if (!is_file($lokasiBukti)) {
+                    throw new Exception("File bukti transfer tidak ditemukan.");
+                }
+
+            } elseif ($dataCek["method"] === "cod") {
+
+                // Konfirmasi COD hanya setelah uang benar-benar diterima admin.
+
+            } else {
+                throw new Exception("Metode pembayaran tidak dikenali.");
+            }
+
+            // Ubah status pembayaran menjadi berhasil
+            $stmtUpdatePayment = mysqli_prepare(
+                $conn,
+                "UPDATE payments
+                 SET status = 'success', paid_at = NOW()
+                 WHERE id = ?
+                 AND order_id = ?
+                 AND status = 'pending'"
+            );
+
+            if (!$stmtUpdatePayment) {
+                throw new Exception("Gagal menyiapkan pembaruan pembayaran.");
+            }
+
+            mysqli_stmt_bind_param(
+                $stmtUpdatePayment,
+                "ii",
+                $dataCek["payment_id"],
+                $id
+            );
+
+            if (
+                !mysqli_stmt_execute($stmtUpdatePayment) ||
+                mysqli_stmt_affected_rows($stmtUpdatePayment) !== 1
+            ) {
+                mysqli_stmt_close($stmtUpdatePayment);
+                throw new Exception("Gagal memperbarui data pembayaran.");
+            }
+
+            mysqli_stmt_close($stmtUpdatePayment);
+
+            // Sinkronkan status pembayaran pada pesanan
+            $stmtUpdateOrder = mysqli_prepare(
+                $conn,
+                "UPDATE orders
+                 SET payment_status = 'sudah_bayar'
+                 WHERE id = ?"
+            );
+
+            if (!$stmtUpdateOrder) {
+                throw new Exception("Gagal menyiapkan pembaruan status pesanan.");
+            }
+
+            mysqli_stmt_bind_param($stmtUpdateOrder, "i", $id);
+
+            if (!mysqli_stmt_execute($stmtUpdateOrder)) {
+                mysqli_stmt_close($stmtUpdateOrder);
+                throw new Exception("Gagal memperbarui status pesanan.");
+            }
+
+            mysqli_stmt_close($stmtUpdateOrder);
+
+            mysqli_commit($conn);
+
+            $pesanKonfirmasi = "Pembayaran berhasil dikonfirmasi.";
+
+        } catch (Throwable $error) {
+            mysqli_rollback($conn);
+            $errorKonfirmasi = $error->getMessage();
+        }
+    }
+}
+
+// Ambil informasi pesanan dan pelanggan
 $stmt = mysqli_prepare(
     $conn,
     "SELECT
         o.id,
         o.user_id,
+        o.receiver_name,
+        o.receiver_phone,
+        o.shipping_address,
         o.invoice_number,
         o.total_price,
         o.shipping_cost,
         o.grand_total,
         o.status,
         o.payment_status,
-        o.receiver_name,
-        o.receiver_phone,
-        o.shipping_address,
         o.created_at,
         u.name AS customer_name,
         u.email AS customer_email
@@ -75,10 +242,16 @@ if (!$pesanan) {
     exit("Pesanan tidak ditemukan. <a href='pesanan.php'>Kembali</a>");
 }
 
-// Ambil informasi pembayaran
+// Ambil informasi pembayaran terbaru
 $stmtPayment = mysqli_prepare(
     $conn,
-    "SELECT method, amount, proof_image, status, paid_at
+    "SELECT
+        id,
+        method,
+        amount,
+        proof_image,
+        status,
+        paid_at
      FROM payments
      WHERE order_id = ?
      ORDER BY id DESC
@@ -96,6 +269,68 @@ $resultPayment = mysqli_stmt_get_result($stmtPayment);
 $pembayaran = mysqli_fetch_assoc($resultPayment);
 
 mysqli_stmt_close($stmtPayment);
+
+// Periksa apakah pembayaran boleh dikonfirmasi
+$bolehKonfirmasi = false;
+
+if (
+    $pembayaran &&
+    $pesanan["payment_status"] !== "sudah_bayar" &&
+    $pembayaran["status"] === "pending" &&
+    abs(
+        (float)$pembayaran["amount"] -
+        (float)$pesanan["grand_total"]
+    ) <= 0.01
+) {
+    if ($pembayaran["method"] === "cod") {
+        $bolehKonfirmasi = true;
+
+    } elseif (
+        strpos($pembayaran["method"], "bank_") === 0 &&
+        !empty($pembayaran["proof_image"])
+    ) {
+        $namaBuktiCek = basename($pembayaran["proof_image"]);
+        $lokasiBuktiCek = "../uploads/bukti-pembayaran/" . $namaBuktiCek;
+
+        $bolehKonfirmasi = is_file($lokasiBuktiCek);
+    }
+}
+
+// Nama metode pembayaran
+$metodePembayaran = "-";
+
+if ($pembayaran) {
+    $metode = $pembayaran["method"];
+
+    if ($metode === "cod") {
+        $metodePembayaran = "COD (Bayar di Tempat)";
+
+    } elseif (strpos($metode, "bank_") === 0) {
+        $namaBank = strtoupper(substr($metode, 5));
+        $metodePembayaran = "Transfer Bank " . $namaBank;
+
+    } else {
+        $metodePembayaran = ucfirst($metode);
+    }
+}
+
+// Status pembayaran
+$statusPembayaran = "-";
+
+if ($pembayaran) {
+    $statusPembayaran = ucfirst($pembayaran["status"]);
+}
+
+// Lokasi bukti pembayaran
+$pathBukti = "";
+$namaFileBukti = "";
+$fileBuktiTersedia = false;
+
+if ($pembayaran && !empty($pembayaran["proof_image"])) {
+    $namaFileBukti = basename($pembayaran["proof_image"]);
+    $pathBukti = "../uploads/bukti-pembayaran/" . $namaFileBukti;
+    $fileBuktiTersedia = is_file($pathBukti);
+}
 
 // Ambil produk dalam pesanan
 $stmtItem = mysqli_prepare(
@@ -367,6 +602,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
             color: #263B3B;
             font-size: 14px;
             font-weight: 800;
+            margin-top: 5px;
             overflow-wrap: anywhere;
         }
 
@@ -378,6 +614,21 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
             color: #187D79;
             font-size: 12px;
             font-weight: 900;
+        }
+
+        .proof {
+            max-width: 400px;
+            width: 100%;
+            height: auto;
+            display: block;
+            margin-top: 12px;
+            border-radius: 10px;
+            border: 1px solid #e5eeee;
+        }
+
+        .address {
+            line-height: 1.6;
+            white-space: pre-line;
         }
 
         .table-wrap {
@@ -459,6 +710,30 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
 
         .grand span:last-child {
             color: #187D79;
+        }
+
+        .alert {
+            padding: 14px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .alert-success {
+            background: #e1f5e8;
+            color: #24653b;
+        }
+
+        .alert-error {
+            background: #fde8e7;
+            color: #9b2929;
+        }
+
+        .payment-note {
+            line-height: 1.7;
+            font-size: 14px;
+            margin-bottom: 18px;
         }
 
         @media (max-width: 900px) {
@@ -582,6 +857,19 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
         </a>
     </div>
 
+    <!-- PESAN KONFIRMASI -->
+    <?php if ($pesanKonfirmasi !== ""): ?>
+        <div class="alert alert-success">
+            <?= e($pesanKonfirmasi) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($errorKonfirmasi !== ""): ?>
+        <div class="alert alert-error">
+            <?= e($errorKonfirmasi) ?>
+        </div>
+    <?php endif; ?>
+
     <!-- INFORMASI PESANAN -->
     <section class="card">
 
@@ -635,7 +923,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
 
             <div class="info-item">
                 <span class="label">Alamat Pengiriman</span>
-                <div class="value">
+                <div class="value address">
                     <?= nl2br(e($pesanan["shipping_address"] ?: "-")) ?>
                 </div>
             </div>
@@ -659,36 +947,172 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
             </div>
 
             <div class="info-item">
-    <span class="label">Metode Pembayaran</span>
-    <div class="value">
-        <?= e($pembayaran["method"] ?? "-") ?>
-    </div>
-</div>
+                <span class="label">Metode Pembayaran</span>
+                <div class="value">
+                    <?= e($metodePembayaran) ?>
+                </div>
+            </div>
 
-<div class="info-item">
-    <span class="label">Jumlah Pembayaran</span>
-    <div class="value">
-        <?= isset($pembayaran["amount"])
-            ? rupiah($pembayaran["amount"])
-            : "-" ?>
-    </div>
-</div>
+            <div class="info-item">
+                <span class="label">Jumlah Pembayaran</span>
+                <div class="value">
+                    <?= $pembayaran ? rupiah($pembayaran["amount"]) : "-" ?>
+                </div>
+            </div>
 
-<div class="info-item">
-    <span class="label">Status Pembayaran Detail</span>
-    <div class="value">
-        <?= e(ucfirst($pembayaran["status"] ?? "-")) ?>
-    </div>
-</div>
+            <div class="info-item">
+                <span class="label">Status Pembayaran Detail</span>
+                <div class="value">
+                    <?= e($statusPembayaran) ?>
+                </div>
+            </div>
 
-<div class="info-item">
-    <span class="label">Tanggal Pembayaran</span>
-    <div class="value">
-        <?= e(tanggalIndonesia($pembayaran["paid_at"] ?? null)) ?>
-    </div>
-</div>
+            <div class="info-item">
+                <span class="label">Tanggal Pembayaran</span>
+                <div class="value">
+                    <?= e(tanggalIndonesia($pembayaran["paid_at"] ?? null)) ?>
+                </div>
+            </div>
+
         </div>
     </section>
+
+    <!-- INFORMASI BUKTI PEMBAYARAN -->
+    <section class="card">
+
+        <div class="card-header">
+            <h2>💳 Bukti Pembayaran</h2>
+        </div>
+
+        <?php if ($pembayaran): ?>
+
+            <?php if ($fileBuktiTersedia): ?>
+
+                <a
+                    href="<?= e($pathBukti) ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <img
+                        src="<?= e($pathBukti) ?>"
+                        alt="Bukti pembayaran pelanggan"
+                        class="proof"
+                    >
+                </a>
+
+                <p class="muted">
+                    Klik gambar untuk melihat ukuran penuh.
+                </p>
+
+            <?php elseif ($pembayaran["method"] === "cod"): ?>
+
+                <p class="muted">
+                    Tidak memerlukan bukti transfer karena pelanggan memilih COD.
+                </p>
+
+            <?php else: ?>
+
+                <p class="muted">
+                    Belum ada bukti pembayaran yang diunggah atau file tidak ditemukan.
+                </p>
+
+            <?php endif; ?>
+
+        <?php else: ?>
+
+            <p class="muted">
+                Belum ada informasi pembayaran untuk pesanan ini.
+            </p>
+
+        <?php endif; ?>
+
+    </section>
+
+    <!-- KONFIRMASI PEMBAYARAN -->
+    <?php if ($pembayaran): ?>
+
+        <section class="card">
+
+            <div class="card-header">
+                <h2>✓ Konfirmasi Pembayaran</h2>
+            </div>
+
+            <?php if ($pesanan["payment_status"] === "sudah_bayar"): ?>
+
+                <p style="color:#21834a; font-weight:bold;">
+                    Pembayaran sudah dikonfirmasi.
+                </p>
+
+            <?php elseif ($pembayaran["status"] === "pending"): ?>
+
+                <?php if ($pembayaran["method"] === "cod"): ?>
+
+                    <p class="muted payment-note">
+                        Pelanggan memilih metode COD. Pastikan uang sebesar
+                        <strong><?= rupiah($pembayaran["amount"]) ?></strong>
+                        sudah benar-benar diterima sebelum melakukan konfirmasi.
+                    </p>
+
+                <?php elseif (strpos($pembayaran["method"], "bank_") === 0): ?>
+
+                    <p class="muted payment-note">
+                        Periksa bukti transfer pelanggan dan pastikan dana
+                        benar-benar sudah masuk ke rekening toko.
+                    </p>
+
+                <?php endif; ?>
+
+                <?php if ($bolehKonfirmasi): ?>
+
+                    <form
+                        method="POST"
+                        action="detail-pesanan.php?id=<?= (int)$id ?>"
+                        onsubmit="return confirm('Pastikan pembayaran benar-benar sudah diterima. Konfirmasi pembayaran ini?');"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="aksi"
+                            value="konfirmasi_pembayaran"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn"
+                            style="border:0; cursor:pointer;"
+                        >
+                            Konfirmasi Pembayaran
+                        </button>
+
+                    </form>
+
+                <?php else: ?>
+
+                    <p class="muted">
+                        Belum dapat dikonfirmasi karena bukti pembayaran
+                        belum tersedia, file tidak ditemukan, atau nominal
+                        pembayaran tidak sesuai.
+                    </p>
+
+                <?php endif; ?>
+
+            <?php else: ?>
+
+                <p class="muted">
+                    Pembayaran tidak dalam status yang dapat dikonfirmasi.
+                </p>
+
+            <?php endif; ?>
+
+        </section>
+
+    <?php endif; ?>
 
     <!-- BARANG YANG DIPESAN -->
     <section class="card">
@@ -699,6 +1123,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
 
         <div class="table-wrap">
             <table>
+
                 <thead>
                     <tr>
                         <th>Produk</th>
@@ -750,6 +1175,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
                 <?php endif; ?>
 
                 </tbody>
+
             </table>
         </div>
 

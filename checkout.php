@@ -3,13 +3,12 @@
 session_start();
 require_once __DIR__ . '/koneksi.php';
 
-// Pastikan pelanggan sudah login
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit;
 }
 
-// Pastikan keranjang tidak kosong
+// Pastikan keranjang tidak kosong.
 if (empty($_SESSION['keranjang'])) {
     header("Location: keranjang.php");
     exit;
@@ -25,8 +24,10 @@ function rupiah($angka) {
 
 $items = [];
 $total = 0;
+$error = $_SESSION['checkout_pesan'] ?? '';
+unset($_SESSION['checkout_pesan']);
 
-// Ambil data produk terbaru dari database
+// Ambil data produk terbaru dari database.
 foreach ($_SESSION['keranjang'] as $item) {
     $id = (int)($item['id'] ?? 0);
     $jumlah = (int)($item['jumlah'] ?? 0);
@@ -37,16 +38,18 @@ foreach ($_SESSION['keranjang'] as $item) {
 
     $stmt = mysqli_prepare(
         $conn,
-       "SELECT id, name, price, discount_price, stock
- FROM products
- WHERE id = ? AND status = 'active'
- LIMIT 1"
+        "SELECT id, name, price, discount_price, stock
+         FROM products
+         WHERE id = ? AND status = 'active'
+         LIMIT 1"
     );
 
     mysqli_stmt_bind_param($stmt, "i", $id);
     mysqli_stmt_execute($stmt);
+
     $hasil = mysqli_stmt_get_result($stmt);
     $produk = mysqli_fetch_assoc($hasil);
+
     mysqli_stmt_close($stmt);
 
     if (!$produk || $jumlah > (int)$produk['stock']) {
@@ -54,28 +57,56 @@ foreach ($_SESSION['keranjang'] as $item) {
     }
 
     $hargaNormal = (float)$produk['price'];
-$hargaDiskon = $produk['discount_price'];
+    $hargaDiskon = $produk['discount_price'];
 
-$harga = (
-    $hargaDiskon !== null &&
-    (float)$hargaDiskon > 0 &&
-    (float)$hargaDiskon < $hargaNormal
-) ? (float)$hargaDiskon : $hargaNormal;
+    $harga = (
+        $hargaDiskon !== null &&
+        (float)$hargaDiskon > 0 &&
+        (float)$hargaDiskon < $hargaNormal
+    ) ? (float)$hargaDiskon : $hargaNormal;
 
-$produk['harga_checkout'] = $harga;
-$subtotal = $harga * $jumlah;
+    $produk['harga_checkout'] = $harga;
     $produk['jumlah'] = $jumlah;
-    $produk['subtotal'] = $subtotal;
+    $produk['subtotal'] = $harga * $jumlah;
 
     $items[] = $produk;
-    $total += $subtotal;
+    $total += $produk['subtotal'];
 }
 
 if (empty($items)) {
     header("Location: keranjang.php");
     exit;
 }
+
+// Sesuai dengan proses-checkout.php.
+$ongkir = 0;
+$grandTotal = $total + $ongkir;
+
+// Ambil data pelanggan untuk nilai awal formulir.
+$userId = (int)$_SESSION['user_id'];
+
+$stmtUser = mysqli_prepare(
+    $conn,
+    "SELECT name, phone, address
+     FROM users
+     WHERE id = ?
+     LIMIT 1"
+);
+
+mysqli_stmt_bind_param($stmtUser, "i", $userId);
+mysqli_stmt_execute($stmtUser);
+
+$user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtUser));
+
+mysqli_stmt_close($stmtUser);
+
+$user = $user ?: [
+    'name' => '',
+    'phone' => '',
+    'address' => ''
+];
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -112,10 +143,26 @@ if (empty($items)) {
             font-weight: bold;
         }
 
+        nav a:hover {
+            opacity: .8;
+        }
+
         .container {
-            max-width: 900px;
+            max-width: 1050px;
             margin: 35px auto;
             padding: 0 20px;
+        }
+
+        h1, h2 {
+            color: #187D79;
+            margin-top: 0;
+        }
+
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 25px;
+            align-items: start;
         }
 
         .card {
@@ -124,11 +171,6 @@ if (empty($items)) {
             margin-bottom: 22px;
             border-radius: 12px;
             box-shadow: 0 2px 10px #0000000d;
-        }
-
-        h1, h2 {
-            color: #287f80;
-            margin-top: 0;
         }
 
         label {
@@ -150,30 +192,25 @@ if (empty($items)) {
             resize: vertical;
         }
 
-        .table-wrap {
-            overflow-x: auto;
+        .product-row, .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 15px 0;
+            line-height: 1.5;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            padding: 12px 8px;
-            text-align: left;
+        .product-row {
             border-bottom: 1px solid #eee;
+            padding-bottom: 12px;
         }
 
-        th {
-            background: #eaf7f5;
-        }
-
-        .total {
-            text-align: right;
-            font-size: 20px;
+        .summary-total {
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+            font-size: 19px;
             font-weight: bold;
-            margin-top: 20px;
+            color: #187D79;
         }
 
         .button {
@@ -190,7 +227,7 @@ if (empty($items)) {
         }
 
         .button:hover {
-            background: #287f80;
+            background: #187D79;
         }
 
         .secondary {
@@ -204,13 +241,32 @@ if (empty($items)) {
             margin-top: 20px;
         }
 
+        .actions button {
+            flex: 1;
+        }
+
+        .error {
+            background: #ffe5e5;
+            color: #a40000;
+            padding: 13px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+        }
+
         footer {
             text-align: center;
             padding: 25px;
             color: #666;
         }
+
+        @media (max-width: 750px) {
+            .checkout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
+
 <body>
 
 <nav>
@@ -228,93 +284,110 @@ if (empty($items)) {
 </nav>
 
 <main class="container">
+
     <h1>Checkout Pesanan</h1>
 
+    <?php if ($error !== ''): ?>
+        <div class="error">
+            <?= e($error) ?>
+        </div>
+    <?php endif; ?>
+
     <form action="proses-checkout.php" method="POST">
-        <section class="card">
-            <h2>Data Pengiriman</h2>
 
-            <label for="nama">Nama Penerima</label>
-            <input
-                type="text"
-                id="nama"
-                name="nama"
-                value="<?= e($_SESSION['user_name'] ?? '') ?>"
-                required
-            >
+        <div class="checkout-grid">
 
-            <label for="telepon">Nomor Telepon</label>
-            <input
-                type="tel"
-                id="telepon"
-                name="telepon"
-                placeholder="Masukkan nomor telepon"
-                required
-            >
+            <div>
+                <section class="card">
+                    <h2>Data Pengiriman</h2>
 
-            <label for="alamat">Alamat Lengkap</label>
-            <textarea
-                id="alamat"
-                name="alamat"
-                placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, dan kota"
-                required
-            ></textarea>
+                    <label for="nama">Nama Penerima</label>
+                    <input
+                        type="text"
+                        id="nama"
+                        name="nama"
+                        maxlength="100"
+                        value="<?= e($_POST['nama'] ?? $user['name']) ?>"
+                        required
+                    >
 
-            <label for="metode">Metode Pembayaran</label>
-            <select id="metode" name="metode_pembayaran" required>
-                <option value="">-- Pilih Pembayaran --</option>
-                <option value="COD">Bayar di Tempat (COD)</option>
-                <option value="Transfer Bank">Transfer Bank</option>
-            </select>
-        </section>
+                    <label for="telepon">Nomor Telepon</label>
+                    <input
+                        type="tel"
+                        id="telepon"
+                        name="telepon"
+                        maxlength="20"
+                        placeholder="Masukkan nomor telepon"
+                        value="<?= e($_POST['telepon'] ?? $user['phone']) ?>"
+                        required
+                    >
 
-        <section class="card">
-            <h2>Ringkasan Belanja</h2>
+                    <label for="alamat">Alamat Lengkap</label>
+                    <textarea
+                        id="alamat"
+                        name="alamat"
+                        placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, dan kota"
+                        required
+                    ><?= e($_POST['alamat'] ?? $user['address']) ?></textarea>
 
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Produk</th>
-                            <th>Harga</th>
-                            <th>Jumlah</th>
-                            <th>Subtotal</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <?php foreach ($items as $produk): ?>
-                            <tr>
-                                <td><?= e($produk['name']) ?></td>
-                                <td><?= rupiah($produk['harga_checkout']) ?></td>
-                                <td><?= (int)$produk['jumlah'] ?></td>
-                                <td><?= rupiah($produk['subtotal']) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                    <label for="metode">Metode Pembayaran</label>
+                    <select id="metode" name="metode_pembayaran" required>
+                        <option value="">-- Pilih Pembayaran --</option>
+                        <option value="COD">Bayar di Tempat (COD)</option>
+                        <option value="Transfer Bank">Transfer Bank</option>
+                    </select>
+                </section>
             </div>
 
-            <p class="total">
-                Total Belanja: <?= rupiah($total) ?>
-            </p>
+            <div>
+                <section class="card">
+                    <h2>Ringkasan Pesanan</h2>
 
-            <input
-                type="hidden"
-                name="total"
-                value="<?= e($total) ?>"
-            >
+                    <?php foreach ($items as $produk): ?>
+                        <div class="product-row">
+                            <div>
+                                <strong><?= e($produk['name']) ?></strong>
+                                <br>
+                                <small>
+                                    <?= (int)$produk['jumlah'] ?>
+                                    x <?= rupiah($produk['harga_checkout']) ?>
+                                </small>
+                            </div>
 
-            <div class="actions">
-                <a href="keranjang.php" class="button secondary">
-                    Kembali ke Keranjang
-                </a>
+                            <strong>
+                                <?= rupiah($produk['subtotal']) ?>
+                            </strong>
+                        </div>
+                    <?php endforeach; ?>
 
-                <button type="submit" class="button">
-                    Buat Pesanan
-                </button>
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <span><?= rupiah($total) ?></span>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Ongkos Kirim</span>
+                        <span><?= rupiah($ongkir) ?></span>
+                    </div>
+
+                    <div class="summary-row summary-total">
+                        <span>Total</span>
+                        <span><?= rupiah($grandTotal) ?></span>
+                    </div>
+
+                    <div class="actions">
+                        <a href="keranjang.php" class="button secondary">
+                            Kembali
+                        </a>
+
+                        <button type="submit" class="button">
+                            Buat Pesanan
+                        </button>
+                    </div>
+                </section>
             </div>
-        </section>
+
+        </div>
     </form>
 </main>
 

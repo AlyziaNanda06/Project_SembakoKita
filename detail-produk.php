@@ -3,6 +3,11 @@
 session_start();
 require_once __DIR__ . '/koneksi.php';
 
+// Membuat token keamanan
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 function e($teks) {
     return htmlspecialchars((string)$teks, ENT_QUOTES, 'UTF-8');
 }
@@ -60,6 +65,7 @@ if ($produk) {
     $harga = $adaDiskon ? $hargaDiskon : $hargaNormal;
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -155,6 +161,7 @@ if ($produk) {
         }
     </style>
 </head>
+
 <body>
 
 <header class="navbar">
@@ -186,6 +193,7 @@ if ($produk) {
         <div class="detail-empty">
             <h1>Produk Tidak Ditemukan</h1>
             <p>Produk tidak tersedia atau sudah tidak aktif.</p>
+
             <a href="produk.php" class="btn-primary">
                 Kembali ke Produk
             </a>
@@ -241,6 +249,12 @@ if ($produk) {
                         method="POST"
                         class="add-cart-form"
                     >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= e($_SESSION['csrf_token']) ?>"
+                        >
+
                         <input
                             type="hidden"
                             name="aksi"

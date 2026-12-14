@@ -3,19 +3,23 @@
 session_start();
 require_once "../koneksi.php";
 
+// Cek login admin
 if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
     exit;
 }
 
+// Token CSRF
 if (empty($_SESSION["admin_csrf_token"])) {
     $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 }
 
+// Helper keamanan
 function e($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
+    return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
 
+// Membuat slug kategori
 function buatSlugKategori($teks) {
     $teks = strtolower(trim($teks));
     $teks = preg_replace('/[^a-z0-9]+/', '-', $teks);
@@ -25,14 +29,19 @@ function buatSlugKategori($teks) {
 $pesan = "";
 $error = "";
 
+// Proses tambah dan ubah status kategori
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $token = $_POST["csrf_token"] ?? "";
 
-    if (!hash_equals($_SESSION["admin_csrf_token"], $token)) {
+    if (
+        empty($_SESSION["admin_csrf_token"]) ||
+        !hash_equals($_SESSION["admin_csrf_token"], $token)
+    ) {
         $error = "Permintaan tidak valid. Muat ulang halaman.";
     } else {
         $aksi = $_POST["aksi"] ?? "";
 
+        // TAMBAH KATEGORI
         if ($aksi === "tambah") {
             $nama = trim($_POST["name"] ?? "");
             $deskripsi = trim($_POST["description"] ?? "");
@@ -48,26 +57,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      VALUES (?, ?, ?, 1)"
                 );
 
-                mysqli_stmt_bind_param(
-                    $stmt,
-                    "sss",
-                    $nama,
-                    $slug,
-                    $deskripsi
-                );
+                if (!$stmt) {
+                    $error = "Gagal menyiapkan penambahan kategori.";
+                } else {
+                    mysqli_stmt_bind_param(
+                        $stmt,
+                        "sss",
+                        $nama,
+                        $slug,
+                        $deskripsi
+                    );
 
-                if (mysqli_stmt_execute($stmt)) {
+                    if (mysqli_stmt_execute($stmt)) {
+                        mysqli_stmt_close($stmt);
+                        header("Location: kategori.php?berhasil=1");
+                        exit;
+                    }
+
+                    $error = "Kategori gagal ditambahkan. Periksa apakah nama atau slug sudah digunakan.";
                     mysqli_stmt_close($stmt);
-                    header("Location: kategori.php?berhasil=1");
-                    exit;
                 }
-
-                $error = "Kategori gagal ditambahkan. Periksa apakah nama atau slug sudah digunakan.";
-                mysqli_stmt_close($stmt);
             }
+
+        // UBAH STATUS KATEGORI
         } elseif ($aksi === "status") {
-            $id = (int) ($_POST["id"] ?? 0);
-            $status = (int) ($_POST["status"] ?? -1);
+            $id = (int)($_POST["id"] ?? 0);
+            $status = (int)($_POST["status"] ?? -1);
 
             if ($id > 0 && in_array($status, [0, 1], true)) {
                 $stmt = mysqli_prepare(
@@ -75,16 +90,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     "UPDATE categories SET status = ? WHERE id = ?"
                 );
 
-                mysqli_stmt_bind_param($stmt, "ii", $status, $id);
+                if (!$stmt) {
+                    $error = "Gagal menyiapkan perubahan status kategori.";
+                } else {
+                    mysqli_stmt_bind_param($stmt, "ii", $status, $id);
 
-                if (mysqli_stmt_execute($stmt)) {
+                    if (mysqli_stmt_execute($stmt)) {
+                        mysqli_stmt_close($stmt);
+                        header("Location: kategori.php?status_diubah=1");
+                        exit;
+                    }
+
+                    $error = "Status kategori gagal diubah.";
                     mysqli_stmt_close($stmt);
-                    header("Location: kategori.php?status_diubah=1");
-                    exit;
                 }
-
-                $error = "Status kategori gagal diubah.";
-                mysqli_stmt_close($stmt);
             } else {
                 $error = "Data kategori tidak valid.";
             }
@@ -92,6 +111,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+// Notifikasi
 if (isset($_GET["berhasil"])) {
     $pesan = "Kategori berhasil ditambahkan.";
 } elseif (isset($_GET["status_diubah"])) {
@@ -106,13 +126,24 @@ if (isset($_GET["berhasil"])) {
     $error = "Kategori gagal dihapus atau tidak ditemukan.";
 }
 
+// Ambil data kategori dan jumlah produk
 $resultKategori = mysqli_query(
     $conn,
-    "SELECT c.id, c.name, c.slug, c.description, c.status,
-            COUNT(p.id) AS jumlah_produk
+    "SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c.description,
+        c.status,
+        COUNT(p.id) AS jumlah_produk
      FROM categories c
      LEFT JOIN products p ON p.category_id = c.id
-     GROUP BY c.id, c.name, c.slug, c.description, c.status
+     GROUP BY
+        c.id,
+        c.name,
+        c.slug,
+        c.description,
+        c.status
      ORDER BY c.id DESC"
 );
 
@@ -120,6 +151,7 @@ if (!$resultKategori) {
     die("Data kategori gagal ditampilkan. Periksa tabel categories.");
 }
 
+// Statistik kategori
 $totalKategori = mysqli_num_rows($resultKategori);
 $kategoriAktif = 0;
 $kategoriNonaktif = 0;
@@ -145,7 +177,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kelola Kategori | Sembako-Kita</title>
+
+    <title>Kelola Kategori | SembakoKita</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -167,6 +200,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             text-decoration: none;
         }
 
+        /* SIDEBAR */
+
         .sidebar {
             width: 250px;
             height: 100vh;
@@ -179,6 +214,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             display: flex;
             flex-direction: column;
             z-index: 10;
+            overflow-y: auto;
         }
 
         .brand {
@@ -205,6 +241,11 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 1.3px;
+        }
+
+        .menu {
+            display: flex;
+            flex-direction: column;
         }
 
         .menu a {
@@ -235,6 +276,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             width: 23px;
             text-align: center;
             font-size: 17px;
+            flex-shrink: 0;
         }
 
         .sidebar-bottom {
@@ -243,7 +285,17 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             border-top: 1px solid rgba(255,255,255,.18);
             font-size: 12px;
             color: #C5EAE4;
+            line-height: 1.7;
         }
+
+        .sidebar-bottom a {
+            display: inline-block;
+            color: white;
+            margin-top: 10px;
+            font-weight: 800;
+        }
+
+        /* MAIN */
 
         .main {
             margin-left: 250px;
@@ -291,6 +343,30 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             font-size: 14px;
         }
 
+        /* NOTIFIKASI */
+
+        .notice {
+            padding: 13px 17px;
+            border-radius: 11px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .success {
+            background: #E3F7EB;
+            color: #23734B;
+            border: 1px solid #C7EBD6;
+        }
+
+        .failure {
+            background: #FFF0ED;
+            color: #A63329;
+            border: 1px solid #F7D5CE;
+        }
+
+        /* STATISTIK */
+
         .stats {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -306,6 +382,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             display: flex;
             align-items: center;
             gap: 15px;
+            min-width: 0;
         }
 
         .stat-icon {
@@ -342,6 +419,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             font-size: 25px;
             font-weight: 900;
         }
+
+        /* PANEL DAN FORM */
 
         .content-grid {
             display: grid;
@@ -382,7 +461,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             color: #425A55;
         }
 
-        input, textarea {
+        input,
+        textarea {
             width: 100%;
             padding: 12px 14px;
             border: 1px solid #DCE9E5;
@@ -395,7 +475,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             transition: .2s;
         }
 
-        input:focus, textarea:focus {
+        input:focus,
+        textarea:focus {
             border-color: #25AFA5;
             box-shadow: 0 0 0 3px rgba(37,175,165,.12);
         }
@@ -404,6 +485,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             min-height: 105px;
             resize: vertical;
         }
+
+        /* TOMBOL */
 
         .btn {
             display: inline-flex;
@@ -452,25 +535,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             font-size: 13px;
         }
 
-        .notice {
-            padding: 13px 17px;
-            border-radius: 11px;
-            margin-bottom: 18px;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        .success {
-            background: #E3F7EB;
-            color: #23734B;
-            border: 1px solid #C7EBD6;
-        }
-
-        .failure {
-            background: #FFF0ED;
-            color: #A63329;
-            border: 1px solid #F7D5CE;
-        }
+        /* TABEL */
 
         .table-heading {
             display: flex;
@@ -610,6 +675,8 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             margin-bottom: 8px;
         }
 
+        /* RESPONSIVE */
+
         @media (max-width: 1100px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -684,15 +751,18 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
 
 <body>
 
+<!-- SIDEBAR -->
 <aside class="sidebar">
+
     <div class="brand">
-        <h2>🛒 Sembako-Kita</h2>
+        <h2>🛒 SembakoKita</h2>
         <span>Admin Management Panel</span>
     </div>
 
     <div class="menu-title">MENU UTAMA</div>
 
     <nav class="menu">
+
         <a href="dashboard.php">
             <span class="menu-icon">▦</span>
             <span class="menu-text">Dashboard</span>
@@ -713,18 +783,33 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
             <span class="menu-text">Kelola Pesanan</span>
         </a>
 
-        <a href="../index.php" target="_blank">
+        <a href="pelanggan.php">
+            <span class="menu-icon">👥</span>
+            <span class="menu-text">Data Pelanggan</span>
+        </a>
+
+        <a href="laporan.php">
+            <span class="menu-icon">📊</span>
+            <span class="menu-text">Laporan Penjualan</span>
+        </a>
+
+        <a href="../index.php" target="_blank" rel="noopener noreferrer">
             <span class="menu-icon">🌐</span>
             <span class="menu-text">Lihat Website</span>
         </a>
+
     </nav>
 
     <div class="sidebar-bottom">
-        Sembako-Kita Admin<br>
+        SembakoKita Admin<br>
         Kelola toko dengan mudah.
+
+        <a href="logout.php">↪ Logout</a>
     </div>
+
 </aside>
 
+<!-- MAIN CONTENT -->
 <main class="main">
 
     <div class="topbar">
@@ -737,6 +822,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
         <p>Atur dan kelompokkan produk berdasarkan kategori toko.</p>
     </div>
 
+    <!-- NOTIFIKASI -->
     <?php if ($pesan !== ""): ?>
         <div class="notice success">
             ✓ <?= e($pesan) ?>
@@ -749,7 +835,9 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
         </div>
     <?php endif; ?>
 
+    <!-- STATISTIK -->
     <section class="stats">
+
         <div class="stat-card">
             <div class="stat-icon icon-purple">🏷️</div>
             <div>
@@ -773,17 +861,22 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                 <h2><?= $totalProdukKategori ?></h2>
             </div>
         </div>
+
     </section>
 
+    <!-- FORM DAN DAFTAR KATEGORI -->
     <section class="content-grid">
 
+        <!-- FORM TAMBAH KATEGORI -->
         <div class="panel">
+
             <div class="panel-heading">
                 <h2>✨ Tambah Kategori</h2>
                 <p>Tambahkan kelompok produk baru ke toko.</p>
             </div>
 
             <form method="POST">
+
                 <input
                     type="hidden"
                     name="csrf_token"
@@ -793,6 +886,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                 <input type="hidden" name="aksi" value="tambah">
 
                 <label for="name">Nama Kategori *</label>
+
                 <input
                     type="text"
                     id="name"
@@ -803,6 +897,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                 >
 
                 <label for="description">Deskripsi Kategori</label>
+
                 <textarea
                     id="description"
                     name="description"
@@ -812,19 +907,26 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                 <button type="submit" class="btn btn-primary btn-submit">
                     + Tambah Kategori
                 </button>
+
             </form>
+
         </div>
 
+        <!-- DAFTAR KATEGORI -->
         <div class="panel">
+
             <div class="table-heading">
                 <h2>Daftar Kategori</h2>
+
                 <span class="total-label">
                     <?= $totalKategori ?> Kategori
                 </span>
             </div>
 
             <div class="table-wrap">
+
                 <table>
+
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -837,14 +939,20 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                     </thead>
 
                     <tbody>
+
                         <?php if ($totalKategori > 0): ?>
+
                             <?php foreach ($dataKategori as $kategori): ?>
+
                                 <?php
                                     $aktif = (int)$kategori["status"] === 1;
                                 ?>
 
                                 <tr>
-                                    <td>#<?= (int)$kategori["id"] ?></td>
+
+                                    <td>
+                                        #<?= (int)$kategori["id"] ?>
+                                    </td>
 
                                     <td>
                                         <div class="category-name">
@@ -878,6 +986,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
 
                                     <td>
                                         <div class="actions">
+
                                             <a
                                                 href="edit-kategori.php?id=<?= (int)$kategori["id"] ?>"
                                                 class="btn btn-purple"
@@ -890,6 +999,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                                                 method="POST"
                                                 onsubmit="return confirm('Yakin ingin menghapus kategori ini?');"
                                             >
+
                                                 <input
                                                     type="hidden"
                                                     name="csrf_token"
@@ -905,19 +1015,25 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                                                 <button type="submit" class="btn btn-gray">
                                                     Hapus
                                                 </button>
+
                                             </form>
 
                                             <form
                                                 method="POST"
                                                 onsubmit="return confirm('Ubah status kategori ini?');"
                                             >
+
                                                 <input
                                                     type="hidden"
                                                     name="csrf_token"
                                                     value="<?= e($_SESSION["admin_csrf_token"]) ?>"
                                                 >
 
-                                                <input type="hidden" name="aksi" value="status">
+                                                <input
+                                                    type="hidden"
+                                                    name="aksi"
+                                                    value="status"
+                                                >
 
                                                 <input
                                                     type="hidden"
@@ -937,12 +1053,18 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                                                 >
                                                     <?= $aktif ? "Nonaktifkan" : "Aktifkan" ?>
                                                 </button>
+
                                             </form>
+
                                         </div>
                                     </td>
+
                                 </tr>
+
                             <?php endforeach; ?>
+
                         <?php else: ?>
+
                             <tr>
                                 <td colspan="6">
                                     <div class="empty">
@@ -951,10 +1073,15 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
                                     </div>
                                 </td>
                             </tr>
+
                         <?php endif; ?>
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </div>
 
     </section>
