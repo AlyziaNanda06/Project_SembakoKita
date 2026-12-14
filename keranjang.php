@@ -1,351 +1,231 @@
 
 <?php
 session_start();
-require_once "koneksi.php";
-
-// Keranjang hanya bisa digunakan setelah login
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit;
-}
-
-$userId = (int) $_SESSION['user_id'];
+require_once __DIR__ . '/koneksi.php';
 
 // Membuat token keamanan
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-function e($value) {
-    return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
+function e($teks) {
+    return htmlspecialchars((string)$teks, ENT_QUOTES, 'UTF-8');
 }
 
 function rupiah($angka) {
-    return "Rp " . number_format((float)$angka, 0, ",", ".");
+    return 'Rp ' . number_format((float)$angka, 0, ',', '.');
 }
 
-function kembaliKeKeranjang() {
-    header("Location: keranjang.php");
-    exit;
+// Pastikan keranjang tersedia
+if (!isset($_SESSION['keranjang']) || !is_array($_SESSION['keranjang'])) {
+    $_SESSION['keranjang'] = [];
 }
 
-function pesan($teks) {
-    $_SESSION['cart_message'] = $teks;
-}
-
-// Mengambil keranjang pelanggan
-$stmt = mysqli_prepare(
-    $conn,
-    "SELECT id FROM carts WHERE user_id = ? ORDER BY id DESC LIMIT 1"
-);
-mysqli_stmt_bind_param($stmt, "i", $userId);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$cart = mysqli_fetch_assoc($result);
-mysqli_stmt_close($stmt);
-
-$cartId = $cart ? (int)$cart['id'] : 0;
-
-// Memproses semua aksi POST
+// Proses tambah, ubah, dan hapus produk
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Memeriksa token keamanan
+    // Validasi CSRF
     $token = $_POST['csrf_token'] ?? '';
 
     if (!hash_equals($_SESSION['csrf_token'], $token)) {
         http_response_code(403);
-        exit("Permintaan tidak valid. Silakan muat ulang halaman.");
+        exit('Permintaan tidak valid. Silakan muat ulang halaman.');
     }
 
-    // 1. Tambah produk
-    if (isset($_POST['product_id'])) {
+    $aksi = $_POST['aksi'] ?? '';
+    $id = filter_input(INPUT_POST, 'product_id', FILTER_VALIDATE_INT);
 
-        $productId = filter_var(
-            $_POST['product_id'],
-            FILTER_VALIDATE_INT
-        );
-
-        $quantity = filter_var(
-            $_POST['quantity'] ?? 1,
-            FILTER_VALIDATE_INT
-        );
-
-        if (!$productId || !$quantity || $quantity < 1) {
-            pesan("Produk atau jumlah pembelian tidak valid.");
-            kembaliKeKeranjang();
-        }
-
-        // Mengambil produk dan harga yang berlaku
-        $stmt = mysqli_prepare(
-            $conn,
-            "SELECT
-                id,
-                name,
-                price,
-                discount_price,
-                stock,
-                CASE
-                    WHEN discount_price IS NOT NULL
-                    AND discount_price > 0
-                    AND discount_price < price
-                    THEN discount_price
-                    ELSE price
-                END AS current_price
-             FROM products
-             WHERE id = ? AND status = 'active'
-             LIMIT 1"
-        );
-
-        mysqli_stmt_bind_param($stmt, "i", $productId);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $produk = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
-
-        if (!$produk) {
-            pesan("Produk tidak ditemukan atau sudah tidak tersedia.");
-            kembaliKeKeranjang();
-        }
-
-        if ($quantity > (int)$produk['stock']) {
-            pesan("Jumlah pembelian melebihi stok yang tersedia.");
-            kembaliKeKeranjang();
-        }
-
-        // Membuat keranjang jika belum ada
-        if (!$cartId) {
-            $stmt = mysqli_prepare(
-                $conn,
-                "INSERT INTO carts (user_id) VALUES (?)"
-            );
-
-            mysqli_stmt_bind_param($stmt, "i", $userId);
-            mysqli_stmt_execute($stmt);
-            $cartId = mysqli_insert_id($conn);
-            mysqli_stmt_close($stmt);
-        }
-
-        // Memeriksa apakah produk sudah ada di keranjang
-        $stmt = mysqli_prepare(
-            $conn,
-            "SELECT id, quantity
-             FROM cart_items
-             WHERE cart_id = ? AND product_id = ?
-             LIMIT 1"
-        );
-
-        mysqli_stmt_bind_param($stmt, "ii", $cartId, $productId);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $itemLama = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
-
-        $jumlahBaru = $quantity;
-
-        if ($itemLama) {
-            $jumlahBaru += (int)$itemLama['quantity'];
-        }
-
-        if ($jumlahBaru > (int)$produk['stock']) {
-            pesan("Total produk di keranjang melebihi stok yang tersedia.");
-            kembaliKeKeranjang();
-        }
-
-        $harga = (float)$produk['current_price'];
-
-        if ($itemLama) {
-            $itemId = (int)$itemLama['id'];
-
-            $stmt = mysqli_prepare(
-                $conn,
-                "UPDATE cart_items
-                 SET quantity = ?, price = ?
-                 WHERE id = ? AND cart_id = ?"
-            );
-
-            mysqli_stmt_bind_param(
-                $stmt,
-                "idii",
-                $jumlahBaru,
-                $harga,
-                $itemId,
-                $cartId
-            );
-        } else {
-            $stmt = mysqli_prepare(
-                $conn,
-                "INSERT INTO cart_items
-                 (cart_id, product_id, quantity, price)
-                 VALUES (?, ?, ?, ?)"
-            );
-
-            mysqli_stmt_bind_param(
-                $stmt,
-                "iiid",
-                $cartId,
-                $productId,
-                $quantity,
-                $harga
-            );
-        }
-
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        pesan("Produk berhasil ditambahkan ke keranjang.");
-        kembaliKeKeranjang();
+    if (!$id || $id < 1) {
+        $_SESSION['pesan_keranjang'] = 'Produk tidak valid.';
+        header('Location: keranjang.php');
+        exit;
     }
 
-    // Keranjang harus sudah tersedia untuk aksi berikutnya
-    if (!$cartId) {
-        pesan("Keranjang masih kosong.");
-        kembaliKeKeranjang();
+    // Hapus produk
+    if ($aksi === 'hapus') {
+        unset($_SESSION['keranjang'][$id]);
+
+        $_SESSION['pesan_keranjang'] =
+            'Produk berhasil dihapus dari keranjang.';
+
+        header('Location: keranjang.php');
+        exit;
     }
 
-    // 2. Mengubah jumlah produk
-    if (($_POST['action'] ?? '') === 'update') {
-
-        $itemId = filter_var(
-            $_POST['item_id'] ?? 0,
-            FILTER_VALIDATE_INT
-        );
-
-        $quantity = filter_var(
-            $_POST['quantity'] ?? 0,
-            FILTER_VALIDATE_INT
-        );
-
-        if (!$itemId || !$quantity || $quantity < 1) {
-            pesan("Jumlah produk tidak valid.");
-            kembaliKeKeranjang();
-        }
-
-        // Memeriksa stok dan kepemilikan barang
-        $stmt = mysqli_prepare(
-            $conn,
-            "SELECT ci.id, p.stock
-             FROM cart_items ci
-             JOIN products p ON p.id = ci.product_id
-             WHERE ci.id = ?
-             AND ci.cart_id = ?
-             AND p.status = 'active'
-             LIMIT 1"
-        );
-
-        mysqli_stmt_bind_param($stmt, "ii", $itemId, $cartId);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $item = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
-
-        if (!$item) {
-            pesan("Produk tidak ditemukan.");
-            kembaliKeKeranjang();
-        }
-
-        if ($quantity > (int)$item['stock']) {
-            pesan("Jumlah melebihi stok yang tersedia.");
-            kembaliKeKeranjang();
-        }
-
-        $stmt = mysqli_prepare(
-            $conn,
-            "UPDATE cart_items
-             SET quantity = ?
-             WHERE id = ? AND cart_id = ?"
-        );
-
-        mysqli_stmt_bind_param(
-            $stmt,
-            "iii",
-            $quantity,
-            $itemId,
-            $cartId
-        );
-
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        pesan("Jumlah produk berhasil diperbarui.");
-        kembaliKeKeranjang();
+    // Pastikan aksi valid
+    if (!in_array($aksi, ['tambah', 'ubah'], true)) {
+        $_SESSION['pesan_keranjang'] = 'Aksi tidak valid.';
+        header('Location: keranjang.php');
+        exit;
     }
 
-    // 3. Menghapus produk
-    if (($_POST['action'] ?? '') === 'delete') {
+    $jumlah = filter_input(INPUT_POST, 'jumlah', FILTER_VALIDATE_INT);
 
-        $itemId = filter_var(
-            $_POST['item_id'] ?? 0,
-            FILTER_VALIDATE_INT
-        );
+    if ($jumlah === false || $jumlah === null || $jumlah < 1) {
+        $_SESSION['pesan_keranjang'] =
+            'Jumlah minimal pembelian adalah 1.';
 
-        if (!$itemId) {
-            pesan("Produk tidak valid.");
-            kembaliKeKeranjang();
-        }
-
-        $stmt = mysqli_prepare(
-            $conn,
-            "DELETE FROM cart_items
-             WHERE id = ? AND cart_id = ?"
-        );
-
-        mysqli_stmt_bind_param($stmt, "ii", $itemId, $cartId);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        pesan("Produk berhasil dihapus dari keranjang.");
-        kembaliKeKeranjang();
+        header('Location: keranjang.php');
+        exit;
     }
+
+    // Ambil data produk terbaru
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT id, name, stock, price, discount_price
+         FROM products
+         WHERE id = ? AND status = 'active'
+         LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmt, 'i', $id);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $produk = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    if (!$produk) {
+        unset($_SESSION['keranjang'][$id]);
+
+        $_SESSION['pesan_keranjang'] =
+            'Produk tidak ditemukan atau sudah tidak tersedia.';
+
+        header('Location: keranjang.php');
+        exit;
+    }
+
+    $stok = (int)$produk['stock'];
+
+    if ($aksi === 'tambah') {
+        $jumlahLama = (int)(
+            $_SESSION['keranjang'][$id]['jumlah'] ?? 0
+        );
+
+        $jumlahBaru = $jumlahLama + $jumlah;
+    } else {
+        $jumlahBaru = $jumlah;
+    }
+
+    if ($stok < 1 || $jumlahBaru > $stok) {
+        $_SESSION['pesan_keranjang'] =
+            'Jumlah melebihi stok yang tersedia: ' . $stok . '.';
+
+        header('Location: keranjang.php');
+        exit;
+    }
+
+    // Simpan ke session
+    $_SESSION['keranjang'][$id] = [
+        'id' => $id,
+        'jumlah' => $jumlahBaru
+    ];
+
+    if ($aksi === 'tambah') {
+        $_SESSION['pesan_keranjang'] =
+            $produk['name'] . ' berhasil ditambahkan ke keranjang.';
+    } else {
+        $_SESSION['pesan_keranjang'] =
+            'Jumlah produk berhasil diperbarui.';
+    }
+
+    header('Location: keranjang.php');
+    exit;
 }
 
-// Mengambil pesan
-$message = $_SESSION['cart_message'] ?? '';
-unset($_SESSION['cart_message']);
+// Ambil notifikasi
+$pesan = $_SESSION['pesan_keranjang'] ?? '';
+unset($_SESSION['pesan_keranjang']);
 
-// Mengambil isi keranjang
-$items = [];
+// Ambil isi keranjang dari database
+$produkKeranjang = [];
 $total = 0;
 
-if ($cartId) {
+foreach ($_SESSION['keranjang'] as $key => $item) {
+
+    $id = is_array($item)
+        ? (int)($item['id'] ?? $key)
+        : (int)$key;
+
+    $jumlah = is_array($item)
+        ? (int)($item['jumlah'] ?? $item['qty'] ?? 1)
+        : (int)$item;
+
+    if ($id < 1 || $jumlah < 1) {
+        unset($_SESSION['keranjang'][$key]);
+        continue;
+    }
 
     $stmt = mysqli_prepare(
         $conn,
         "SELECT
-            ci.id AS item_id,
-            ci.quantity,
-            ci.price AS cart_price,
-            p.id AS product_id,
-            p.name,
-            p.stock,
-            p.status,
-            p.price,
-            p.discount_price,
+            id,
+            name,
+            price,
+            discount_price,
+            stock,
             CASE
-                WHEN p.discount_price IS NOT NULL
-                AND p.discount_price > 0
-                AND p.discount_price < p.price
-                THEN p.discount_price
-                ELSE p.price
+                WHEN discount_price IS NOT NULL
+                AND discount_price > 0
+                AND discount_price < price
+                THEN discount_price
+                ELSE price
             END AS current_price
-         FROM cart_items ci
-         JOIN products p ON p.id = ci.product_id
-         WHERE ci.cart_id = ?
-         ORDER BY ci.id DESC"
+         FROM products
+         WHERE id = ? AND status = 'active'
+         LIMIT 1"
     );
 
-    mysqli_stmt_bind_param($stmt, "i", $cartId);
+    mysqli_stmt_bind_param($stmt, 'i', $id);
     mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
 
-    while ($row = mysqli_fetch_assoc($result)) {
-        $row['subtotal'] = (float)$row['current_price']
-            * (int)$row['quantity'];
-
-        $total += $row['subtotal'];
-        $items[] = $row;
-    }
+    $hasil = mysqli_stmt_get_result($stmt);
+    $dataProduk = mysqli_fetch_assoc($hasil);
 
     mysqli_stmt_close($stmt);
+
+    if (!$dataProduk) {
+        unset($_SESSION['keranjang'][$key]);
+        continue;
+    }
+
+    $stok = (int)$dataProduk['stock'];
+
+    if ($stok < 1) {
+        unset($_SESSION['keranjang'][$key]);
+        continue;
+    }
+
+    // Sesuaikan jumlah apabila stok berubah
+    if ($jumlah > $stok) {
+        $jumlah = $stok;
+
+        $_SESSION['keranjang'][$id] = [
+            'id' => $id,
+            'jumlah' => $jumlah
+        ];
+    }
+
+    $dataProduk['jumlah'] = $jumlah;
+    $dataProduk['subtotal'] =
+        (float)$dataProduk['current_price'] * $jumlah;
+
+    $produkKeranjang[] = $dataProduk;
+    $total += $dataProduk['subtotal'];
+}
+
+// Periksa apakah semua produk bisa di-checkout
+$bisaCheckout = !empty($produkKeranjang);
+
+foreach ($produkKeranjang as $produk) {
+    if (
+        (int)$produk['stock'] < 1 ||
+        (int)$produk['jumlah'] > (int)$produk['stock']
+    ) {
+        $bisaCheckout = false;
+        break;
+    }
 }
 ?>
 
@@ -353,150 +233,174 @@ if ($cartId) {
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Keranjang Belanja | Sembako-Kita</title>
+    <title>Keranjang - Sembako-Kita</title>
 
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        body {
-            background: #f5fafa;
-            color: #263b3b;
-        }
-
-        .cart-page {
+        .cart-container {
             max-width: 1050px;
-            margin: 40px auto;
-            padding: 0 20px;
+            margin: 35px auto;
+            padding: 20px;
         }
 
-        .cart-title {
+        .cart-container h1 {
+            color: #187D79;
             margin-bottom: 25px;
         }
 
         .cart-card {
-            background: white;
-            border-radius: 14px;
+            background: #fff;
             padding: 22px;
-            margin-bottom: 18px;
+            margin-bottom: 20px;
+            border-radius: 12px;
             box-shadow: 0 3px 14px #00000008;
         }
 
-        .cart-item {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 18px;
-            align-items: center;
-            padding: 18px 0;
-            border-bottom: 1px solid #edf0f0;
+        .cart-table-wrapper {
+            overflow-x: auto;
         }
 
-        .cart-item:last-child {
-            border-bottom: none;
+        .cart-table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
         }
 
-        .cart-name {
-            font-weight: bold;
-            font-size: 17px;
+        .cart-table-wrapper th,
+        .cart-table-wrapper td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            vertical-align: middle;
         }
 
-        .cart-price {
-            color: #359fa0;
-            font-weight: bold;
-            margin: 8px 0;
+        .cart-table-wrapper th {
+            background: #eaf7f5;
+            color: #187D79;
         }
 
-        .cart-actions {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .cart-actions input {
+        .cart-quantity-input {
             width: 75px;
             padding: 9px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
         }
 
-        .cart-actions button,
-        .checkout-btn {
+        .cart-action-form {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 3px;
+        }
+
+        .cart-button {
+            padding: 9px 12px;
             border: none;
-            border-radius: 7px;
-            padding: 10px 15px;
+            border-radius: 6px;
             cursor: pointer;
+            font-size: 13px;
             font-weight: bold;
         }
 
-        .update-btn {
+        .cart-update {
+            background: #359FA0;
+            color: white;
+        }
+
+        .cart-delete {
+            background: #FF8C52;
+            color: white;
+        }
+
+        .cart-button:hover {
+            opacity: .85;
+        }
+
+        .cart-message {
+            padding: 13px;
+            margin-bottom: 18px;
             background: #e6f5f4;
-            color: #258b8c;
+            color: #187D79;
+            border-radius: 8px;
         }
 
-        .delete-btn {
-            background: #fff0ed;
-            color: #d45c43;
-        }
-
-        .summary {
+        .cart-total {
             display: flex;
             justify-content: space-between;
             gap: 15px;
-            margin: 12px 0;
-        }
-
-        .grand-total {
-            border-top: 1px solid #ddd;
-            padding-top: 16px;
-            font-size: 20px;
-            font-weight: bold;
-            color: #258b8c;
-        }
-
-        .checkout-btn {
-            display: block;
-            text-align: center;
-            background: #359fa0;
-            color: white;
-            text-decoration: none;
             margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid #eee;
+            color: #187D79;
+            font-size: 21px;
+            font-weight: bold;
         }
 
-        .back-link {
+        .cart-actions-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .cart-link {
             display: inline-block;
-            margin-top: 18px;
-            color: #258b8c;
+            padding: 11px 16px;
+            border-radius: 7px;
             text-decoration: none;
+            font-weight: bold;
         }
 
-        .message {
-            background: #e6f5f4;
-            color: #258b8c;
-            padding: 13px;
-            border-radius: 8px;
-            margin-bottom: 18px;
+        .cart-back {
+            background: #eee;
+            color: #444;
         }
 
-        .empty {
+        .cart-checkout {
+            background: #359FA0;
+            color: white;
+        }
+
+        .cart-checkout:hover {
+            background: #187D79;
+        }
+
+        .cart-empty {
             text-align: center;
             padding: 45px 15px;
         }
 
-        .empty a {
+        .cart-empty p {
+            color: #666;
+        }
+
+        .cart-empty a {
             display: inline-block;
             margin-top: 15px;
-            color: #258b8c;
         }
 
         @media (max-width: 600px) {
-            .cart-item {
-                grid-template-columns: 1fr;
+            .cart-container {
+                padding: 12px;
             }
 
-            .cart-page {
-                padding: 0 12px;
+            .cart-total {
+                font-size: 18px;
+            }
+
+            .cart-actions-footer {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .cart-actions-footer a {
+                text-align: center;
             }
         }
     </style>
@@ -514,161 +418,199 @@ if ($cartId) {
         <a href="index.php">Beranda</a>
         <a href="produk.php">Produk</a>
         <a href="keranjang.php">Keranjang</a>
-        <a href="logout.php">Keluar</a>
+
+        <?php if (isset($_SESSION['user_id'])): ?>
+            <span class="login-link">
+                Halo, <?= e($_SESSION['user_name'] ?? 'Pelanggan') ?>
+            </span>
+            <a href="logout.php" class="login-link">Keluar</a>
+        <?php else: ?>
+            <a href="login.php" class="login-link">Masuk</a>
+        <?php endif; ?>
     </nav>
 </header>
 
-<main class="cart-page">
+<main class="cart-container">
 
-    <h1 class="cart-title">Keranjang Belanja</h1>
+    <h1>Keranjang Belanja</h1>
 
-    <?php if ($message !== ''): ?>
-        <div class="message"><?= e($message) ?></div>
+    <?php if ($pesan !== ''): ?>
+        <div class="cart-message">
+            <?= e($pesan) ?>
+        </div>
     <?php endif; ?>
 
-    <?php if (count($items) > 0): ?>
+    <?php if (!empty($produkKeranjang)): ?>
 
         <section class="cart-card">
 
-            <?php foreach ($items as $item): ?>
+            <div class="cart-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Produk</th>
+                            <th>Harga</th>
+                            <th>Jumlah</th>
+                            <th>Subtotal</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
 
-                <div class="cart-item">
+                    <tbody>
+                        <?php foreach ($produkKeranjang as $produk): ?>
+                            <tr>
+                                <td>
+                                    <strong><?= e($produk['name']) ?></strong>
+                                </td>
 
-                    <div>
-                        <div class="cart-name">
-                            <?= e($item['name']) ?>
-                        </div>
+                                <td>
+                                    <?= rupiah($produk['current_price']) ?>
 
-                        <div class="cart-price">
-                            <?= rupiah($item['current_price']) ?>
-                        </div>
+                                    <?php if (
+                                        (float)$produk['discount_price'] > 0 &&
+                                        (float)$produk['discount_price'] < (float)$produk['price']
+                                    ): ?>
+                                        <br>
+                                        <small>
+                                            <del><?= rupiah($produk['price']) ?></del>
+                                        </small>
+                                    <?php endif; ?>
+                                </td>
 
-                        <div>
-                            Subtotal:
-                            <strong><?= rupiah($item['subtotal']) ?></strong>
-                        </div>
+                                <td>
+                                    <form
+                                        action="keranjang.php"
+                                        method="POST"
+                                        class="cart-action-form"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION['csrf_token']) ?>"
+                                        >
 
-                        <?php if ($item['status'] !== 'active'): ?>
-                            <p style="color:#d45c43">
-                                Produk sudah tidak tersedia.
-                            </p>
-                        <?php elseif ((int)$item['stock'] < (int)$item['quantity']): ?>
-                            <p style="color:#d45c43">
-                                Stok tersisa <?= (int)$item['stock'] ?>.
-                                Silakan sesuaikan jumlah.
-                            </p>
-                        <?php endif; ?>
-                    </div>
+                                        <input
+                                            type="hidden"
+                                            name="aksi"
+                                            value="ubah"
+                                        >
 
-                    <div class="cart-actions">
+                                        <input
+                                            type="hidden"
+                                            name="product_id"
+                                            value="<?= (int)$produk['id'] ?>"
+                                        >
 
-                        <form method="POST" action="keranjang.php">
-                            <input type="hidden" name="csrf_token"
-                                value="<?= e($_SESSION['csrf_token']) ?>">
+                                        <input
+                                            type="number"
+                                            name="jumlah"
+                                            class="cart-quantity-input"
+                                            value="<?= (int)$produk['jumlah'] ?>"
+                                            min="1"
+                                            max="<?= (int)$produk['stock'] ?>"
+                                            required
+                                        >
 
-                            <input type="hidden" name="action" value="update">
-                            <input type="hidden" name="item_id"
-                                value="<?= (int)$item['item_id'] ?>">
+                                        <button
+                                            type="submit"
+                                            class="cart-button cart-update"
+                                        >
+                                            Ubah
+                                        </button>
+                                    </form>
+                                </td>
 
-                            <input
-                                type="number"
-                                name="quantity"
-                                min="1"
-                                max="<?= (int)$item['stock'] ?>"
-                                value="<?= (int)$item['quantity'] ?>"
-                                required
-                                <?= $item['status'] !== 'active' || (int)$item['stock'] < 1 ? 'disabled' : '' ?>
-                            >
+                                <td>
+                                    <strong>
+                                        <?= rupiah($produk['subtotal']) ?>
+                                    </strong>
+                                </td>
 
-                            <button
-                                type="submit"
-                                class="update-btn"
-                                <?= $item['status'] !== 'active' || (int)$item['stock'] < 1 ? 'disabled' : '' ?>
-                            >
-                                Perbarui
-                            </button>
-                        </form>
+                                <td>
+                                    <form
+                                        action="keranjang.php"
+                                        method="POST"
+                                        class="cart-action-form"
+                                        onsubmit="return confirm('Hapus produk ini dari keranjang?')"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION['csrf_token']) ?>"
+                                        >
 
-                        <form method="POST" action="keranjang.php"
-                            onsubmit="return confirm('Hapus produk ini dari keranjang?')">
+                                        <input
+                                            type="hidden"
+                                            name="aksi"
+                                            value="hapus"
+                                        >
 
-                            <input type="hidden" name="csrf_token"
-                                value="<?= e($_SESSION['csrf_token']) ?>">
+                                        <input
+                                            type="hidden"
+                                            name="product_id"
+                                            value="<?= (int)$produk['id'] ?>"
+                                        >
 
-                            <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="item_id"
-                                value="<?= (int)$item['item_id'] ?>">
-
-                            <button type="submit" class="delete-btn">
-                                Hapus
-                            </button>
-                        </form>
-
-                    </div>
-                </div>
-
-            <?php endforeach; ?>
-
-        </section>
-
-        <section class="cart-card">
-
-            <div class="summary">
-                <span>Total Produk</span>
-                <strong><?= rupiah($total) ?></strong>
+                                        <button
+                                            type="submit"
+                                            class="cart-button cart-delete"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
 
-            <div class="summary grand-total">
+            <div class="cart-total">
                 <span>Total Belanja</span>
                 <span><?= rupiah($total) ?></span>
             </div>
 
-            <p style="color:#718181;font-size:13px">
-                Ongkos kirim akan dihitung pada halaman checkout.
-            </p>
+            <div class="cart-actions-footer">
 
-            <?php
-            $bisaCheckout = true;
-
-            foreach ($items as $item) {
-                if (
-                    $item['status'] !== 'active'
-                    || (int)$item['stock'] < (int)$item['quantity']
-                ) {
-                    $bisaCheckout = false;
-                    break;
-                }
-            }
-            ?>
-
-            <?php if ($bisaCheckout): ?>
-                <a href="checkout.php" class="checkout-btn">
-                    Lanjut ke Checkout
+                <a href="produk.php" class="cart-link cart-back">
+                    ← Lanjut Belanja
                 </a>
-            <?php else: ?>
-                <button class="checkout-btn" disabled
-                    style="opacity:.5;cursor:not-allowed">
-                    Periksa Kembali Keranjang
-                </button>
-            <?php endif; ?>
+
+                <?php if ($bisaCheckout): ?>
+                    <a href="checkout.php" class="cart-link cart-checkout">
+                        Lanjut ke Checkout →
+                    </a>
+                <?php else: ?>
+                    <span>Periksa kembali stok produk.</span>
+                <?php endif; ?>
+
+            </div>
 
         </section>
 
     <?php else: ?>
 
-        <section class="cart-card empty">
+        <section class="cart-card cart-empty">
             <h2>Keranjang Kamu Masih Kosong</h2>
-            <p>Yuk, cari kebutuhan sehari-hari di Sembako-Kita.</p>
-            <a href="produk.php">Mulai Belanja</a>
+
+            <p>
+                Yuk, cari kebutuhan sehari-hari di Sembako-Kita.
+            </p>
+
+            <a href="produk.php" class="cart-link cart-checkout">
+                Mulai Belanja
+            </a>
         </section>
 
     <?php endif; ?>
 
-    <a href="produk.php" class="back-link">
-        ← Kembali Belanja
-    </a>
-
 </main>
+
+<footer class="footer">
+    <div class="footer-bottom">
+        &copy; <?= date('Y') ?> Sembako-Kita. Semua hak dilindungi.
+    </div>
+</footer>
 
 </body>
 </html>

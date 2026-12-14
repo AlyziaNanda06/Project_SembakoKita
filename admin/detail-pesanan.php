@@ -3,23 +3,40 @@
 session_start();
 require_once "../koneksi.php";
 
+// Cek login admin
 if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
     exit;
 }
 
+// Token keamanan CSRF
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+// Helper keamanan
 function e($value) {
     return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
 
+// Format rupiah
 function rupiah($angka) {
     return "Rp " . number_format((float)$angka, 0, ",", ".");
+}
+
+// Format tanggal
+function tanggalIndonesia($tanggal) {
+    if (empty($tanggal)) {
+        return "-";
+    }
+
+    return date("d-m-Y H:i", strtotime($tanggal));
 }
 
 $pesanKonfirmasi = "";
 $errorKonfirmasi = "";
 
-
+// Ambil ID pesanan
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
 
 if (!$id || $id < 1) {
@@ -27,9 +44,10 @@ if (!$id || $id < 1) {
 }
 
 // Proses konfirmasi pembayaran oleh admin
-if ($_SERVER["REQUEST_METHOD"] === "POST" &&
-    ($_POST["aksi"] ?? "") === "konfirmasi_pembayaran") {
-
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    ($_POST["aksi"] ?? "") === "konfirmasi_pembayaran"
+) {
     $token = $_POST["csrf_token"] ?? "";
 
     if (
@@ -41,24 +59,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" &&
         mysqli_begin_transaction($conn);
 
         try {
-            // Kunci pesanan dan pembayaran selama proses konfirmasi
+            // Kunci data pesanan dan pembayaran selama proses konfirmasi
             $stmtCek = mysqli_prepare(
-    $conn,
-    "SELECT
-        o.payment_status,
-        o.grand_total,
-        p.amount,
-        p.id AS payment_id,
-        p.method,
-        p.status AS payment_record_status,
-        p.proof_image
-     FROM orders o
-     INNER JOIN payments p ON p.order_id = o.id
-     WHERE o.id = ?
-     ORDER BY p.id DESC
-     LIMIT 1
-     FOR UPDATE"
-);
+                $conn,
+                "SELECT
+                    o.payment_status,
+                    o.grand_total,
+                    p.amount,
+                    p.id AS payment_id,
+                    p.method,
+                    p.status AS payment_record_status,
+                    p.proof_image
+                 FROM orders o
+                 INNER JOIN payments p ON p.order_id = o.id
+                 WHERE o.id = ?
+                 ORDER BY p.id DESC
+                 LIMIT 1
+                 FOR UPDATE"
+            );
+
+            if (!$stmtCek) {
+                throw new Exception("Gagal memeriksa data pembayaran.");
+            }
+
             mysqli_stmt_bind_param($stmtCek, "i", $id);
             mysqli_stmt_execute($stmtCek);
 
@@ -71,67 +94,51 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" &&
                 throw new Exception("Data pembayaran tidak ditemukan.");
             }
 
-            if ($dataCek["payment_status"] === "sudah_bayar" ||
-                $dataCek["payment_record_status"] === "success") {
+            // Periksa status pembayaran
+            if (
+                $dataCek["payment_status"] === "sudah_bayar" ||
+                $dataCek["payment_record_status"] === "success"
+            ) {
                 throw new Exception("Pembayaran sudah dikonfirmasi sebelumnya.");
             }
 
             if ($dataCek["payment_record_status"] !== "pending") {
                 throw new Exception("Status pembayaran tidak dapat dikonfirmasi.");
             }
-         // Pastikan nominal pembayaran sesuai dengan total pesanan
-$totalPesanan = (float)$dataCek["grand_total"];
-$totalPembayaran = (float)$dataCek["amount"];
 
-if (abs($totalPesanan - $totalPembayaran) > 0.01) {
-    throw new Exception(
-        "Nominal pembayaran tidak sesuai dengan total pesanan."
-    );
-}
+            // Pastikan nominal pembayaran sesuai total pesanan
+            $totalPesanan = (float)$dataCek["grand_total"];
+            $totalPembayaran = (float)$dataCek["amount"];
 
-// Transfer bank wajib memiliki bukti pembayaran
-if (strpos($dataCek["method"], "bank_") === 0) {
+            if (abs($totalPesanan - $totalPembayaran) > 0.01) {
+                throw new Exception(
+                    "Nominal pembayaran tidak sesuai dengan total pesanan."
+                );
+            }
 
-    if (empty($dataCek["proof_image"])) {
-        throw new Exception("Bukti transfer belum tersedia.");
-    }
+            // Validasi metode pembayaran
+            if (strpos($dataCek["method"], "bank_") === 0) {
 
-    $namaBukti = basename($dataCek["proof_image"]);
-    $lokasiBukti = "../uploads/bukti-pembayaran/" . $namaBukti;
+                // Transfer bank wajib memiliki bukti pembayaran
+                if (empty($dataCek["proof_image"])) {
+                    throw new Exception("Bukti transfer belum tersedia.");
+                }
 
-    if (!is_file($lokasiBukti)) {
-        throw new Exception("File bukti transfer tidak ditemukan.");
-    }
+                $namaBukti = basename($dataCek["proof_image"]);
+                $lokasiBukti = "../uploads/bukti-pembayaran/" . $namaBukti;
 
-} elseif ($dataCek["method"] === "cod") {
+                if (!is_file($lokasiBukti)) {
+                    throw new Exception("File bukti transfer tidak ditemukan.");
+                }
 
-    // Konfirmasi COD hanya setelah pembayaran benar-benar diterima.
+            } elseif ($dataCek["method"] === "cod") {
 
-} else {
-    throw new Exception("Metode pembayaran tidak dikenali.");
-}
+                // Konfirmasi COD hanya setelah uang benar-benar diterima admin.
 
-// Transfer bank wajib memiliki bukti pembayaran
-if (strpos($dataCek["method"], "bank_") === 0) {
+            } else {
+                throw new Exception("Metode pembayaran tidak dikenali.");
+            }
 
-    if (empty($dataCek["proof_image"])) {
-        throw new Exception("Bukti transfer belum tersedia.");
-    }
-
-    $namaBukti = basename($dataCek["proof_image"]);
-    $lokasiBukti = "../uploads/bukti-pembayaran/" . $namaBukti;
-
-    if (!is_file($lokasiBukti)) {
-        throw new Exception("File bukti transfer tidak ditemukan.");
-    }
-
-} elseif ($dataCek["method"] === "cod") {
-
-    // Konfirmasi COD hanya setelah uang diterima admin.
-
-} else {
-    throw new Exception("Metode pembayaran tidak dikenali.");
-}
             // Ubah status pembayaran menjadi berhasil
             $stmtUpdatePayment = mysqli_prepare(
                 $conn,
@@ -142,6 +149,10 @@ if (strpos($dataCek["method"], "bank_") === 0) {
                  AND status = 'pending'"
             );
 
+            if (!$stmtUpdatePayment) {
+                throw new Exception("Gagal menyiapkan pembaruan pembayaran.");
+            }
+
             mysqli_stmt_bind_param(
                 $stmtUpdatePayment,
                 "ii",
@@ -149,8 +160,11 @@ if (strpos($dataCek["method"], "bank_") === 0) {
                 $id
             );
 
-            if (!mysqli_stmt_execute($stmtUpdatePayment) ||
-                mysqli_stmt_affected_rows($stmtUpdatePayment) !== 1) {
+            if (
+                !mysqli_stmt_execute($stmtUpdatePayment) ||
+                mysqli_stmt_affected_rows($stmtUpdatePayment) !== 1
+            ) {
+                mysqli_stmt_close($stmtUpdatePayment);
                 throw new Exception("Gagal memperbarui data pembayaran.");
             }
 
@@ -164,9 +178,14 @@ if (strpos($dataCek["method"], "bank_") === 0) {
                  WHERE id = ?"
             );
 
+            if (!$stmtUpdateOrder) {
+                throw new Exception("Gagal menyiapkan pembaruan status pesanan.");
+            }
+
             mysqli_stmt_bind_param($stmtUpdateOrder, "i", $id);
 
             if (!mysqli_stmt_execute($stmtUpdateOrder)) {
+                mysqli_stmt_close($stmtUpdateOrder);
                 throw new Exception("Gagal memperbarui status pesanan.");
             }
 
@@ -176,13 +195,12 @@ if (strpos($dataCek["method"], "bank_") === 0) {
 
             $pesanKonfirmasi = "Pembayaran berhasil dikonfirmasi.";
 
-        } catch (Throwable $e) {
+        } catch (Throwable $error) {
             mysqli_rollback($conn);
-            $errorKonfirmasi = $e->getMessage();
+            $errorKonfirmasi = $error->getMessage();
         }
     }
 }
-
 
 // Ambil informasi pesanan dan pelanggan
 $stmt = mysqli_prepare(
@@ -208,14 +226,110 @@ $stmt = mysqli_prepare(
      LIMIT 1"
 );
 
+if (!$stmt) {
+    exit("Gagal mengambil data pesanan.");
+}
+
 mysqli_stmt_bind_param($stmt, "i", $id);
 mysqli_stmt_execute($stmt);
+
 $result = mysqli_stmt_get_result($stmt);
 $pesanan = mysqli_fetch_assoc($result);
+
 mysqli_stmt_close($stmt);
 
 if (!$pesanan) {
     exit("Pesanan tidak ditemukan. <a href='pesanan.php'>Kembali</a>");
+}
+
+// Ambil informasi pembayaran terbaru
+$stmtPayment = mysqli_prepare(
+    $conn,
+    "SELECT
+        id,
+        method,
+        amount,
+        proof_image,
+        status,
+        paid_at
+     FROM payments
+     WHERE order_id = ?
+     ORDER BY id DESC
+     LIMIT 1"
+);
+
+if (!$stmtPayment) {
+    exit("Gagal mengambil data pembayaran.");
+}
+
+mysqli_stmt_bind_param($stmtPayment, "i", $id);
+mysqli_stmt_execute($stmtPayment);
+
+$resultPayment = mysqli_stmt_get_result($stmtPayment);
+$pembayaran = mysqli_fetch_assoc($resultPayment);
+
+mysqli_stmt_close($stmtPayment);
+
+// Periksa apakah pembayaran boleh dikonfirmasi
+$bolehKonfirmasi = false;
+
+if (
+    $pembayaran &&
+    $pesanan["payment_status"] !== "sudah_bayar" &&
+    $pembayaran["status"] === "pending" &&
+    abs(
+        (float)$pembayaran["amount"] -
+        (float)$pesanan["grand_total"]
+    ) <= 0.01
+) {
+    if ($pembayaran["method"] === "cod") {
+        $bolehKonfirmasi = true;
+
+    } elseif (
+        strpos($pembayaran["method"], "bank_") === 0 &&
+        !empty($pembayaran["proof_image"])
+    ) {
+        $namaBuktiCek = basename($pembayaran["proof_image"]);
+        $lokasiBuktiCek = "../uploads/bukti-pembayaran/" . $namaBuktiCek;
+
+        $bolehKonfirmasi = is_file($lokasiBuktiCek);
+    }
+}
+
+// Nama metode pembayaran
+$metodePembayaran = "-";
+
+if ($pembayaran) {
+    $metode = $pembayaran["method"];
+
+    if ($metode === "cod") {
+        $metodePembayaran = "COD (Bayar di Tempat)";
+
+    } elseif (strpos($metode, "bank_") === 0) {
+        $namaBank = strtoupper(substr($metode, 5));
+        $metodePembayaran = "Transfer Bank " . $namaBank;
+
+    } else {
+        $metodePembayaran = ucfirst($metode);
+    }
+}
+
+// Status pembayaran
+$statusPembayaran = "-";
+
+if ($pembayaran) {
+    $statusPembayaran = ucfirst($pembayaran["status"]);
+}
+
+// Lokasi bukti pembayaran
+$pathBukti = "";
+$namaFileBukti = "";
+$fileBuktiTersedia = false;
+
+if ($pembayaran && !empty($pembayaran["proof_image"])) {
+    $namaFileBukti = basename($pembayaran["proof_image"]);
+    $pathBukti = "../uploads/bukti-pembayaran/" . $namaFileBukti;
+    $fileBuktiTersedia = is_file($pathBukti);
 }
 
 // Ambil produk dalam pesanan
@@ -235,91 +349,14 @@ $stmtItem = mysqli_prepare(
      ORDER BY oi.id ASC"
 );
 
+if (!$stmtItem) {
+    exit("Gagal mengambil rincian produk.");
+}
+
 mysqli_stmt_bind_param($stmtItem, "i", $id);
 mysqli_stmt_execute($stmtItem);
+
 $resultItem = mysqli_stmt_get_result($stmtItem);
-
-// Ambil informasi pembayaran terbaru
-$stmtPayment = mysqli_prepare(
-    $conn,
-    "SELECT
-        id,
-        method,
-        amount,
-        proof_image,
-        status,
-        paid_at
-     FROM payments
-     WHERE order_id = ?
-     ORDER BY id DESC
-     LIMIT 1"
-);
-
-mysqli_stmt_bind_param($stmtPayment, "i", $id);
-mysqli_stmt_execute($stmtPayment);
-$resultPayment = mysqli_stmt_get_result($stmtPayment);
-$pembayaran = mysqli_fetch_assoc($resultPayment);
-mysqli_stmt_close($stmtPayment);
-
-// Periksa apakah pembayaran boleh dikonfirmasi
-$bolehKonfirmasi = false;
-
-if (
-    $pembayaran &&
-    $pesanan["payment_status"] !== "sudah_bayar" &&
-    $pembayaran["status"] === "pending" &&
-    abs(
-        (float)$pembayaran["amount"] -
-        (float)$pesanan["grand_total"]
-    ) <= 0.01
-) {
-    if ($pembayaran["method"] === "cod") {
-        $bolehKonfirmasi = true;
-    } elseif (
-        strpos($pembayaran["method"], "bank_") === 0 &&
-        !empty($pembayaran["proof_image"])
-    ) {
-        $namaBuktiCek = basename($pembayaran["proof_image"]);
-        $lokasiBuktiCek = "../uploads/bukti-pembayaran/" . $namaBuktiCek;
-
-        $bolehKonfirmasi = is_file($lokasiBuktiCek);
-    }
-}
-
-
-// Nama metode pembayaran
-$metodePembayaran = "-";
-
-if ($pembayaran) {
-    $metode = $pembayaran["method"];
-
-    if ($metode === "cod") {
-        $metodePembayaran = "COD (Bayar di Tempat)";
-    } elseif (strpos($metode, "bank_") === 0) {
-        $namaBank = strtoupper(substr($metode, 5));
-        $metodePembayaran = "Transfer Bank " . $namaBank;
-    } else {
-        $metodePembayaran = ucfirst($metode);
-    }
-}
-
-// Status pembayaran
-$statusPembayaran = "-";
-
-if ($pembayaran) {
-    $statusPembayaran = ucfirst($pembayaran["status"]);
-}
-
-// Lokasi bukti pembayaran
-$namaFileBukti = "";
-
-if ($pembayaran && !empty($pembayaran["proof_image"])) {
-    $namaFileBukti = basename($pembayaran["proof_image"]);
-    $pathBukti = "../uploads/bukti-pembayaran/" . $namaFileBukti;
-    $fileBuktiTersedia = is_file($pathBukti);
-} else {
-    $fileBuktiTersedia = false;
-}
 ?>
 
 <!DOCTYPE html>
@@ -327,7 +364,12 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Pesanan - Sembako-Kita</title>
+
+    <title>Detail Pesanan - SembakoKita</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
         * {
@@ -336,132 +378,242 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
 
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f7f7;
-            color: #263b3b;
+            font-family: 'Nunito Sans', sans-serif;
+            background: #F1F8F6;
+            color: #263B3B;
         }
 
-        header {
-            background: #359fa0;
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            background: #187D79;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
             color: white;
-            padding: 18px 5%;
+            z-index: 100;
         }
 
-        header a {
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 38px;
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            background: white;
+            color: #187D79;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+        }
+
+        .brand h2 {
+            font-size: 19px;
+            margin: 0;
+            font-weight: 900;
+        }
+
+        .brand span {
+            font-size: 10px;
+            letter-spacing: 2px;
+            opacity: .8;
+        }
+
+        .menu-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            opacity: .7;
+            margin-bottom: 13px;
+        }
+
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .menu a {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 14px;
             color: white;
             text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            transition: .2s;
         }
 
-        main {
-            max-width: 1050px;
-            margin: 30px auto;
-            padding: 0 20px;
+        .menu a:hover {
+            background: rgba(255,255,255,.13);
+        }
+
+        .menu a.active {
+            background: white;
+            color: #187D79;
+        }
+
+        .menu-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 16px;
+            background: rgba(255,255,255,.12);
+            border-radius: 12px;
+        }
+
+        .sidebar-bottom strong {
+            font-size: 13px;
+        }
+
+        .sidebar-bottom p {
+            font-size: 11px;
+            line-height: 1.6;
+            margin-bottom: 0;
+            opacity: .8;
+        }
+
+        /* MAIN CONTENT */
+
+        .main {
+            margin-left: 260px;
+            padding: 35px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 27px;
+            font-weight: 900;
+            color: #263B3B;
+        }
+
+        .page-header p {
+            margin: 5px 0 0;
+            color: #81918F;
+            font-size: 14px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 11px 17px;
+            border-radius: 9px;
+            background: #187D79;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            transition: .2s;
+        }
+
+        .btn:hover {
+            background: #126762;
         }
 
         .card {
             background: white;
-            padding: 24px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 3px 12px #00000008;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 18px rgba(24, 75, 70, .05);
+            border: 1px solid #EAF1EF;
         }
 
-        h1 {
-            margin-top: 0;
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
         }
 
-        h2 {
-            font-size: 19px;
-            margin-top: 0;
+        .card-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            color: #263B3B;
+        }
+
+        .section-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #E7F5F2;
+            color: #187D79;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
         }
 
         .info {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
+            gap: 20px;
         }
 
-        .info p {
-            margin: 8px 0;
-            overflow-wrap: anywhere;
+        .info-item {
+            padding: 15px;
+            background: #F8FBFA;
+            border: 1px solid #EDF3F1;
+            border-radius: 10px;
+            min-width: 0;
         }
 
         .label {
-            color: #718181;
-            font-size: 13px;
+            display: block;
+            color: #81918F;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
         }
 
         .value {
-            font-weight: bold;
+            color: #263B3B;
+            font-size: 14px;
+            font-weight: 800;
             margin-top: 5px;
             overflow-wrap: anywhere;
         }
 
-        .table-wrap {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            min-width: 600px;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            text-align: left;
-            padding: 13px 10px;
-            border-bottom: 1px solid #edf0f0;
-        }
-
-        th {
-            background: #f8fbfb;
-        }
-
-        .number {
-            text-align: right;
-            white-space: nowrap;
-        }
-
-        .total {
-            max-width: 400px;
-            margin: 20px 0 0 auto;
-        }
-
-        .total p {
-            display: flex;
-            justify-content: space-between;
-            gap: 15px;
-        }
-
-        .grand {
-            font-size: 20px;
-            color: #258b8c;
-            font-weight: bold;
-            border-top: 1px solid #ddd;
-            padding-top: 15px;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 11px 16px;
-            border-radius: 7px;
-            background: #359fa0;
-            color: white;
-            text-decoration: none;
-        }
-
-        .muted {
-            color: #718181;
-        }
-
         .status {
             display: inline-block;
-            padding: 6px 12px;
+            padding: 5px 11px;
             border-radius: 20px;
-            background: #fff0c5;
-            color: #8a6415;
-            font-size: 13px;
-            font-weight: bold;
+            background: #E7F5F2;
+            color: #187D79;
+            font-size: 12px;
+            font-weight: 900;
         }
 
         .proof {
@@ -479,17 +631,164 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
             white-space: pre-line;
         }
 
-        @media (max-width: 600px) {
-            .info {
-                grid-template-columns: 1fr;
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #F3F8F6;
+            color: #718181;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            padding: 15px 13px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px 13px;
+            border-bottom: 1px solid #EDF2F0;
+            font-size: 13px;
+            color: #455A58;
+        }
+
+        tbody tr:hover {
+            background: #FAFCFB;
+        }
+
+        .number {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .product-name {
+            color: #263B3B;
+            font-weight: 800;
+        }
+
+        .muted {
+            color: #81918F;
+        }
+
+        .total {
+            max-width: 420px;
+            margin: 22px 0 0 auto;
+            padding: 18px;
+            background: #F8FBFA;
+            border-radius: 12px;
+        }
+
+        .total p {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 10px 0;
+            font-size: 14px;
+            color: #718181;
+        }
+
+        .total strong {
+            color: #263B3B;
+        }
+
+        .grand {
+            border-top: 1px dashed #CBD9D5;
+            padding-top: 17px;
+            margin-top: 17px !important;
+            font-size: 17px !important;
+            font-weight: 900;
+            color: #187D79 !important;
+        }
+
+        .grand span:last-child {
+            color: #187D79;
+        }
+
+        .alert {
+            padding: 14px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .alert-success {
+            background: #e1f5e8;
+            color: #24653b;
+        }
+
+        .alert-error {
+            background: #fde8e7;
+            color: #9b2929;
+        }
+
+        .payment-note {
+            line-height: 1.7;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 220px;
             }
 
-            main {
-                padding: 0 12px;
+            .main {
+                margin-left: 220px;
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                padding: 18px;
+            }
+
+            .brand {
+                margin-bottom: 20px;
+            }
+
+            .menu {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .menu a {
+                font-size: 12px;
+                padding: 11px 9px;
+            }
+
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 20px 14px;
+            }
+
+            .page-header h1 {
+                font-size: 23px;
+            }
+
+            .info {
+                grid-template-columns: 1fr;
+                gap: 12px;
             }
 
             .card {
-                padding: 17px;
+                padding: 18px;
             }
         }
     </style>
@@ -497,171 +796,227 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
 
 <body>
 
-<header>
-    <strong>Admin Sembako-Kita</strong>
-    <span style="float:right">
-        <a href="pesanan.php">Kembali ke Pesanan</a>
-    </span>
-</header>
+<!-- SIDEBAR -->
+<aside class="sidebar">
 
-<main>
-    <h1>Detail Pesanan</h1>
-    <p class="muted">Informasi lengkap transaksi pelanggan.</p>
-
-<?php if ($pesanKonfirmasi !== ""): ?>
-    <div style="padding:14px; margin-bottom:18px; border-radius:8px; background:#e1f5e8; color:#24653b;">
-        <?= e($pesanKonfirmasi) ?>
+    <div class="brand">
+        <div class="brand-icon">🛒</div>
+        <div>
+            <h2>SembakoKita</h2>
+            <span>ADMIN PANEL</span>
+        </div>
     </div>
-<?php endif; ?>
 
-<?php if ($errorKonfirmasi !== ""): ?>
-    <div style="padding:14px; margin-bottom:18px; border-radius:8px; background:#fde8e7; color:#9b2929;">
-        <?= e($errorKonfirmasi) ?>
+    <div class="menu-label">MENU UTAMA</div>
+
+    <nav class="menu">
+        <a href="dashboard.php">
+            <span class="menu-icon">▦</span>
+            Dashboard
+        </a>
+
+        <a href="produk.php">
+            <span class="menu-icon">📦</span>
+            Kelola Produk
+        </a>
+
+        <a href="kategori.php">
+            <span class="menu-icon">🏷️</span>
+            Kelola Kategori
+        </a>
+
+        <a href="pesanan.php" class="active">
+            <span class="menu-icon">🛍️</span>
+            Kelola Pesanan
+        </a>
+
+        <a href="../index.php">
+            <span class="menu-icon">🌐</span>
+            Lihat Website
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <strong>🌱 SembakoKita</strong>
+        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
     </div>
-<?php endif; ?>
 
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+    <div class="page-header">
+        <div>
+            <h1>Detail Pesanan</h1>
+            <p>Informasi lengkap transaksi pelanggan SembakoKita.</p>
+        </div>
+
+        <a href="pesanan.php" class="btn">
+            ← Kembali ke Pesanan
+        </a>
+    </div>
+
+    <!-- PESAN KONFIRMASI -->
+    <?php if ($pesanKonfirmasi !== ""): ?>
+        <div class="alert alert-success">
+            <?= e($pesanKonfirmasi) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($errorKonfirmasi !== ""): ?>
+        <div class="alert alert-error">
+            <?= e($errorKonfirmasi) ?>
+        </div>
+    <?php endif; ?>
 
     <!-- INFORMASI PESANAN -->
     <section class="card">
-        <h2>Informasi Pesanan</h2>
+
+        <div class="card-header">
+            <h2>📋 Informasi Pesanan</h2>
+        </div>
 
         <div class="info">
-            <div>
-                <p class="label">Nomor Invoice</p>
+
+            <div class="info-item">
+                <span class="label">Nomor Invoice</span>
                 <div class="value">
                     <?= e($pesanan["invoice_number"] ?: "ORD-" . $pesanan["id"]) ?>
                 </div>
             </div>
 
-            <div>
-                <p class="label">Tanggal Pesanan</p>
-                <div class="value"><?= e($pesanan["created_at"]) ?></div>
+            <div class="info-item">
+                <span class="label">Tanggal Pesanan</span>
+                <div class="value">
+                    <?= e(tanggalIndonesia($pesanan["created_at"])) ?>
+                </div>
             </div>
 
-            <div>
-                <p class="label">Nama Pelanggan</p>
+            <div class="info-item">
+                <span class="label">Nama Pelanggan</span>
                 <div class="value">
                     <?= e($pesanan["customer_name"] ?: "Pelanggan #" . $pesanan["user_id"]) ?>
                 </div>
             </div>
 
-            <div>
-                <p class="label">Email Pelanggan</p>
+            <div class="info-item">
+                <span class="label">Email Pelanggan</span>
                 <div class="value">
                     <?= e($pesanan["customer_email"] ?: "-") ?>
                 </div>
             </div>
 
-            <div>
-                <p class="label">Status Pesanan</p>
-                <div class="value"><?= e(ucfirst($pesanan["status"])) ?></div>
-            </div>
-
-            <div>
-                <p class="label">Status Pembayaran</p>
-                <div class="value">
-                    <?= e(ucfirst(str_replace("_", " ", $pesanan["payment_status"]))) ?>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- INFORMASI PENERIMA -->
-    <section class="card">
-        <h2>Informasi Penerima</h2>
-
-        <div class="info">
-            <div>
-                <p class="label">Nama Penerima</p>
+            <div class="info-item">
+                <span class="label">Nama Penerima</span>
                 <div class="value">
                     <?= e($pesanan["receiver_name"] ?: "-") ?>
                 </div>
             </div>
 
-            <div>
-                <p class="label">Nomor Telepon</p>
+            <div class="info-item">
+                <span class="label">Nomor Telepon Penerima</span>
                 <div class="value">
                     <?= e($pesanan["receiver_phone"] ?: "-") ?>
                 </div>
             </div>
 
-            <div>
-                <p class="label">Alamat Pengiriman</p>
+            <div class="info-item">
+                <span class="label">Alamat Pengiriman</span>
                 <div class="value address">
-                    <?= e($pesanan["shipping_address"] ?: "-") ?>
+                    <?= nl2br(e($pesanan["shipping_address"] ?: "-")) ?>
                 </div>
             </div>
+
+            <div class="info-item">
+                <span class="label">Status Pesanan</span>
+                <div class="value">
+                    <span class="status">
+                        <?= e(ucfirst($pesanan["status"])) ?>
+                    </span>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <span class="label">Status Pembayaran</span>
+                <div class="value">
+                    <span class="status">
+                        <?= e(ucfirst(str_replace("_", " ", $pesanan["payment_status"]))) ?>
+                    </span>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <span class="label">Metode Pembayaran</span>
+                <div class="value">
+                    <?= e($metodePembayaran) ?>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <span class="label">Jumlah Pembayaran</span>
+                <div class="value">
+                    <?= $pembayaran ? rupiah($pembayaran["amount"]) : "-" ?>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <span class="label">Status Pembayaran Detail</span>
+                <div class="value">
+                    <?= e($statusPembayaran) ?>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <span class="label">Tanggal Pembayaran</span>
+                <div class="value">
+                    <?= e(tanggalIndonesia($pembayaran["paid_at"] ?? null)) ?>
+                </div>
+            </div>
+
         </div>
     </section>
 
-    <!-- INFORMASI PEMBAYARAN -->
+    <!-- INFORMASI BUKTI PEMBAYARAN -->
     <section class="card">
-        <h2>Informasi Pembayaran</h2>
+
+        <div class="card-header">
+            <h2>💳 Bukti Pembayaran</h2>
+        </div>
 
         <?php if ($pembayaran): ?>
 
-            <div class="info">
-                <div>
-                    <p class="label">Metode Pembayaran</p>
-                    <div class="value">
-                        <?= e($metodePembayaran) ?>
-                    </div>
-                </div>
+            <?php if ($fileBuktiTersedia): ?>
 
-                <div>
-                    <p class="label">Jumlah Pembayaran</p>
-                    <div class="value">
-                        <?= rupiah($pembayaran["amount"]) ?>
-                    </div>
-                </div>
-
-                <div>
-                    <p class="label">Status Pembayaran</p>
-                    <div class="value">
-                        <span class="status">
-                            <?= e($statusPembayaran) ?>
-                        </span>
-                    </div>
-                </div>
-
-                <div>
-                    <p class="label">Tanggal Pembayaran</p>
-                    <div class="value">
-                        <?= e($pembayaran["paid_at"] ?: "Belum dibayar") ?>
-                    </div>
-                </div>
-            </div>
-
-            <div style="margin-top: 22px;">
-                <p class="label">Bukti Pembayaran</p>
-
-                <?php if ($fileBuktiTersedia): ?>
-                    <a
-                        href="<?= e($pathBukti) ?>"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                <a
+                    href="<?= e($pathBukti) ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <img
+                        src="<?= e($pathBukti) ?>"
+                        alt="Bukti pembayaran pelanggan"
+                        class="proof"
                     >
-                        <img
-                            src="<?= e($pathBukti) ?>"
-                            alt="Bukti pembayaran pelanggan"
-                            class="proof"
-                        >
-                    </a>
-                    <p class="muted">
-                        Klik gambar untuk melihat ukuran penuh.
-                    </p>
+                </a>
 
-                <?php elseif ($pembayaran["method"] === "cod"): ?>
-                    <p class="muted">
-                        Tidak memerlukan bukti transfer karena pelanggan memilih COD.
-                    </p>
+                <p class="muted">
+                    Klik gambar untuk melihat ukuran penuh.
+                </p>
 
-                <?php else: ?>
-                    <p class="muted">
-                        Belum ada bukti pembayaran yang diunggah.
-                    </p>
-                <?php endif; ?>
-            </div>
+            <?php elseif ($pembayaran["method"] === "cod"): ?>
+
+                <p class="muted">
+                    Tidak memerlukan bukti transfer karena pelanggan memilih COD.
+                </p>
+
+            <?php else: ?>
+
+                <p class="muted">
+                    Belum ada bukti pembayaran yang diunggah atau file tidak ditemukan.
+                </p>
+
+            <?php endif; ?>
 
         <?php else: ?>
 
@@ -670,12 +1025,17 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
             </p>
 
         <?php endif; ?>
+
     </section>
 
     <!-- KONFIRMASI PEMBAYARAN -->
     <?php if ($pembayaran): ?>
+
         <section class="card">
-            <h2>Konfirmasi Pembayaran</h2>
+
+            <div class="card-header">
+                <h2>✓ Konfirmasi Pembayaran</h2>
+            </div>
 
             <?php if ($pesanan["payment_status"] === "sudah_bayar"): ?>
 
@@ -687,26 +1047,28 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
 
                 <?php if ($pembayaran["method"] === "cod"): ?>
 
-                    <p class="muted">
+                    <p class="muted payment-note">
                         Pelanggan memilih metode COD. Pastikan uang sebesar
-                        <?= rupiah($pembayaran["amount"]) ?>
+                        <strong><?= rupiah($pembayaran["amount"]) ?></strong>
                         sudah benar-benar diterima sebelum melakukan konfirmasi.
                     </p>
 
                 <?php elseif (strpos($pembayaran["method"], "bank_") === 0): ?>
 
-                    <p class="muted">
-                        Periksa bukti transfer pelanggan dan pastikan
-                        dana benar-benar sudah masuk ke rekening toko.
+                    <p class="muted payment-note">
+                        Periksa bukti transfer pelanggan dan pastikan dana
+                        benar-benar sudah masuk ke rekening toko.
                     </p>
 
                 <?php endif; ?>
 
                 <?php if ($bolehKonfirmasi): ?>
 
-                    <form method="POST"
-                          action="detail-pesanan.php?id=<?= (int)$id ?>"
-                          onsubmit="return confirm('Pastikan pembayaran benar-benar sudah diterima. Konfirmasi pembayaran ini?');">
+                    <form
+                        method="POST"
+                        action="detail-pesanan.php?id=<?= (int)$id ?>"
+                        onsubmit="return confirm('Pastikan pembayaran benar-benar sudah diterima. Konfirmasi pembayaran ini?');"
+                    >
 
                         <input
                             type="hidden"
@@ -727,13 +1089,15 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
                         >
                             Konfirmasi Pembayaran
                         </button>
+
                     </form>
 
                 <?php else: ?>
 
                     <p class="muted">
                         Belum dapat dikonfirmasi karena bukti pembayaran
-                        belum tersedia atau tidak ditemukan.
+                        belum tersedia, file tidak ditemukan, atau nominal
+                        pembayaran tidak sesuai.
                     </p>
 
                 <?php endif; ?>
@@ -745,15 +1109,21 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
                 </p>
 
             <?php endif; ?>
+
         </section>
+
     <?php endif; ?>
 
     <!-- BARANG YANG DIPESAN -->
     <section class="card">
-        <h2>Barang yang Dipesan</h2>
+
+        <div class="card-header">
+            <h2>📦 Barang yang Dipesan</h2>
+        </div>
 
         <div class="table-wrap">
             <table>
+
                 <thead>
                     <tr>
                         <th>Produk</th>
@@ -765,30 +1135,53 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
                 </thead>
 
                 <tbody>
+
                 <?php if (mysqli_num_rows($resultItem) > 0): ?>
+
                     <?php while ($item = mysqli_fetch_assoc($resultItem)): ?>
+
                         <tr>
-                            <td>
+                            <td class="product-name">
                                 <?= e($item["product_name"] ?: "Produk #" . $item["product_id"]) ?>
                             </td>
-                            <td><?= e($item["product_sku"] ?: "-") ?></td>
-                            <td class="number"><?= rupiah($item["price"]) ?></td>
-                            <td class="number"><?= (int)$item["quantity"] ?></td>
-                            <td class="number"><?= rupiah($item["subtotal"]) ?></td>
+
+                            <td>
+                                <?= e($item["product_sku"] ?: "-") ?>
+                            </td>
+
+                            <td class="number">
+                                <?= rupiah($item["price"]) ?>
+                            </td>
+
+                            <td class="number">
+                                <?= (int)$item["quantity"] ?>
+                            </td>
+
+                            <td class="number">
+                                <strong><?= rupiah($item["subtotal"]) ?></strong>
+                            </td>
                         </tr>
+
                     <?php endwhile; ?>
+
                 <?php else: ?>
+
                     <tr>
-                        <td colspan="5" class="muted">
+                        <td colspan="5" class="muted" style="text-align:center;">
                             Belum ada rincian barang pada pesanan ini.
                         </td>
                     </tr>
+
                 <?php endif; ?>
+
                 </tbody>
+
             </table>
         </div>
 
+        <!-- TOTAL PEMBAYARAN -->
         <div class="total">
+
             <p>
                 <span>Total Produk</span>
                 <strong><?= rupiah($pesanan["total_price"]) ?></strong>
@@ -803,10 +1196,15 @@ if ($pembayaran && !empty($pembayaran["proof_image"])) {
                 <span>Total Pembayaran</span>
                 <span><?= rupiah($pesanan["grand_total"]) ?></span>
             </p>
+
         </div>
+
     </section>
 
-    <a href="pesanan.php" class="btn">← Kembali ke Daftar Pesanan</a>
+    <a href="pesanan.php" class="btn">
+        ← Kembali ke Daftar Pesanan
+    </a>
+
 </main>
 
 </body>
