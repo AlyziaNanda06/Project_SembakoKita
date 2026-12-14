@@ -1,4 +1,4 @@
-```php
+
 <?php
 session_start();
 require_once "../koneksi.php";
@@ -9,7 +9,7 @@ if (!isset($_SESSION["admin_id"])) {
     exit;
 }
 
-// Token keamanan form
+// Token CSRF
 if (empty($_SESSION["admin_csrf_token"])) {
     $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 }
@@ -22,15 +22,9 @@ function rupiah($angka) {
     return "Rp " . number_format((float)$angka, 0, ",", ".");
 }
 
-// Mengambil pilihan ENUM langsung dari database
-function ambilPilihanEnum($conn, $kolom) {
-    $kolomDiizinkan = ["status", "payment_status"];
-
-    if (!in_array($kolom, $kolomDiizinkan, true)) {
-        return [];
-    }
-
-    $result = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE '$kolom'");
+// Ambil pilihan ENUM status pesanan
+function ambilPilihanEnum($conn) {
+    $result = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'status'");
 
     if (!$result || mysqli_num_rows($result) === 0) {
         return [];
@@ -46,17 +40,19 @@ function ambilPilihanEnum($conn, $kolom) {
     return [];
 }
 
-$statusPilihan = ambilPilihanEnum($conn, "status");
-$pembayaranPilihan = ambilPilihanEnum($conn, "payment_status");
+$statusPilihan = ambilPilihanEnum($conn);
 
 $pesan = "";
 $error = "";
 
-// Proses perubahan status
+
+// Proses perubahan status pesanan
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $token = $_POST["csrf_token"] ?? "";
 
-    if (!hash_equals($_SESSION["admin_csrf_token"], $token)) {
+    if (
+        !hash_equals($_SESSION["admin_csrf_token"], $token)
+    ) {
         $error = "Permintaan tidak valid. Silakan muat ulang halaman.";
     } else {
         $id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
@@ -65,41 +61,102 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if (!$id || $id < 1) {
             $error = "ID pesanan tidak valid.";
-        } elseif ($jenis === "status" && in_array($nilai, $statusPilihan, true)) {
-            $stmt = mysqli_prepare(
-                $conn,
-                "UPDATE orders SET status = ? WHERE id = ?"
-            );
-
-            mysqli_stmt_bind_param($stmt, "si", $nilai, $id);
-
-            if (mysqli_stmt_execute($stmt)) {
-                $pesan = "Status pesanan berhasil diperbarui.";
-            } else {
-                $error = "Gagal memperbarui status pesanan.";
-            }
-
-            mysqli_stmt_close($stmt);
-        } elseif (
-            $jenis === "payment_status" &&
-            in_array($nilai, $pembayaranPilihan, true)
-        ) {
-            $stmt = mysqli_prepare(
-                $conn,
-                "UPDATE orders SET payment_status = ? WHERE id = ?"
-            );
-
-            mysqli_stmt_bind_param($stmt, "si", $nilai, $id);
-
-            if (mysqli_stmt_execute($stmt)) {
-                $pesan = "Status pembayaran berhasil diperbarui.";
-            } else {
-                $error = "Gagal memperbarui status pembayaran.";
-            }
-
-            mysqli_stmt_close($stmt);
+        } elseif ($jenis !== "status") {
+            $error = "Jenis perubahan tidak valid.";
+        } elseif (!in_array($nilai, $statusPilihan, true)) {
+            $error = "Pilihan status tidak valid.";
         } else {
-            $error = "Data status yang dipilih tidak valid.";
+            mysqli_begin_transaction($conn);
+
+            try {
+                // Ambil dan kunci status pesanan saat ini
+                $stmtCek = mysqli_prepare(
+                    $conn,
+                    "SELECT status, payment_status
+                     FROM orders
+                     WHERE id = ?
+                     FOR UPDATE"
+                );
+
+                mysqli_stmt_bind_param($stmtCek, "i", $id);
+                mysqli_stmt_execute($stmtCek);
+
+                $resultCek = mysqli_stmt_get_result($stmtCek);
+                $dataCek = mysqli_fetch_assoc($resultCek);
+
+                mysqli_stmt_close($stmtCek);
+
+                if (!$dataCek) {
+                    throw new Exception("Pesanan tidak ditemukan.");
+                }
+
+                $statusLama = $dataCek["status"];
+                $statusBayar = $dataCek["payment_status"];
+
+                // Tentukan status berikutnya yang diperbolehkan
+                $transisi = [
+                    "pending" => ["diproses"],
+                    "diproses" => ["dikirim"],
+                    "dikirim" => ["selesai"],
+                    "selesai" => []
+                ];
+
+                if ($nilai === $statusLama) {
+                    throw new Exception(
+                        "Status pesanan tidak mengalami perubahan."
+                    );
+                }
+
+                if (
+                    !isset($transisi[$statusLama]) ||
+                    !in_array($nilai, $transisi[$statusLama], true)
+                ) {
+                    throw new Exception(
+                        "Perubahan status pesanan tidak diperbolehkan."
+                    );
+                }
+
+                // Pesanan hanya boleh diproses setelah pembayaran dikonfirmasi
+                if (
+                    $statusLama === "pending" &&
+                    $statusBayar !== "sudah_bayar"
+                ) {
+                    throw new Exception(
+                        "Pesanan belum dapat diproses karena pembayaran belum dikonfirmasi."
+                    );
+                }
+
+                $stmtUpdate = mysqli_prepare(
+                    $conn,
+                    "UPDATE orders SET status = ? WHERE id = ?"
+                );
+
+                mysqli_stmt_bind_param(
+                    $stmtUpdate,
+                    "si",
+                    $nilai,
+                    $id
+                );
+
+                if (
+                    !mysqli_stmt_execute($stmtUpdate) ||
+                    mysqli_stmt_affected_rows($stmtUpdate) !== 1
+                ) {
+                    throw new Exception(
+                        "Gagal memperbarui status pesanan."
+                    );
+                }
+
+                mysqli_stmt_close($stmtUpdate);
+
+                mysqli_commit($conn);
+
+                $pesan = "Status pesanan berhasil diperbarui.";
+
+            } catch (Throwable $e) {
+                mysqli_rollback($conn);
+                $error = $e->getMessage();
+            }
         }
     }
 }
@@ -133,29 +190,37 @@ if ($resultStatistik) {
     );
 }
 
-// Ambil data pesanan
+// Ambil data pesanan dan pembayaran terbaru
 $sql = "
     SELECT
-        id,
-        user_id,
-        invoice_number,
-        total_price,
-        shipping_cost,
-        grand_total,
-        status,
-        payment_status,
-        created_at
-    FROM orders
+        o.id,
+        o.user_id,
+        o.invoice_number,
+        o.total_price,
+        o.shipping_cost,
+        o.grand_total,
+        o.status,
+        o.payment_status,
+        o.created_at,
+        p.method AS payment_method,
+        p.status AS payment_record_status
+    FROM orders o
+    LEFT JOIN payments p
+        ON p.id = (
+            SELECT MAX(p2.id)
+            FROM payments p2
+            WHERE p2.order_id = o.id
+        )
 ";
 
 if ($cari !== "") {
     $sql .= "
-        WHERE invoice_number LIKE ?
-        OR CAST(id AS CHAR) LIKE ?
+        WHERE o.invoice_number LIKE ?
+        OR CAST(o.id AS CHAR) LIKE ?
     ";
 }
 
-$sql .= " ORDER BY created_at DESC, id DESC";
+$sql .= " ORDER BY o.created_at DESC, o.id DESC";
 
 $stmt = mysqli_prepare($conn, $sql);
 
@@ -200,7 +265,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
         }
 
         main {
-            max-width: 1400px;
+            max-width: 1500px;
             margin: 30px auto;
             padding: 0 20px;
         }
@@ -298,7 +363,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 
         table {
             width: 100%;
-            min-width: 1200px;
+            min-width: 1250px;
             border-collapse: collapse;
         }
 
@@ -335,6 +400,20 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
             text-align: center;
             padding: 25px;
             color: #718181;
+        }
+
+        .payment-paid {
+            color: #21834a;
+            font-weight: bold;
+        }
+
+        .payment-pending {
+            color: #b7791f;
+            font-weight: bold;
+        }
+
+        .payment-method {
+            white-space: nowrap;
         }
 
         @media (max-width: 800px) {
@@ -380,7 +459,9 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 
 <main>
     <h1>Kelola Pesanan</h1>
-    <p class="muted">Lihat rincian transaksi dan kelola status pesanan pelanggan.</p>
+    <p class="muted">
+        Lihat rincian transaksi dan kelola status pesanan pelanggan.
+    </p>
 
     <?php if ($pesan !== ""): ?>
         <div class="alert"><?= e($pesan) ?></div>
@@ -442,6 +523,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                         <th>Total Produk</th>
                         <th>Ongkir</th>
                         <th>Total Bayar</th>
+                        <th>Metode Pembayaran</th>
                         <th>Tanggal</th>
                         <th>Status Pesanan</th>
                         <th>Status Pembayaran</th>
@@ -453,6 +535,20 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
                 <?php if (mysqli_num_rows($resultPesanan) > 0): ?>
 
                     <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
+                        <?php
+                        $metode = $row["payment_method"] ?? "";
+
+                        if ($metode === "cod") {
+                            $namaMetode = "COD";
+                        } elseif (strpos($metode, "bank_") === 0) {
+                            $namaMetode = "Transfer " . strtoupper(substr($metode, 5));
+                        } else {
+                            $namaMetode = $metode !== "" ? $metode : "Belum dipilih";
+                        }
+
+                        $sudahBayar = $row["payment_status"] === "sudah_bayar";
+                        ?>
+
                         <tr>
                             <td><?= (int)$row["id"] ?></td>
 
@@ -470,78 +566,75 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 
                             <td><?= rupiah($row["shipping_cost"]) ?></td>
 
-                            <td><strong><?= rupiah($row["grand_total"]) ?></strong></td>
+                            <td>
+                                <strong><?= rupiah($row["grand_total"]) ?></strong>
+                            </td>
+
+                            <td class="payment-method">
+                                <?= e($namaMetode) ?>
+                            </td>
 
                             <td><?= e($row["created_at"]) ?></td>
 
                             <td>
-                                <form method="POST" class="status-form">
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-                                    >
+                                
+<td>
+    <?php
+    $statusSekarang = $row["status"];
+    $pilihanTersedia = [$statusSekarang];
 
-                                    <input
-                                        type="hidden"
-                                        name="id"
-                                        value="<?= (int)$row["id"] ?>"
-                                    >
+    if ($statusSekarang === "pending" && $sudahBayar) {
+        $pilihanTersedia[] = "diproses";
+    } elseif ($statusSekarang === "diproses") {
+        $pilihanTersedia[] = "dikirim";
+    } elseif ($statusSekarang === "dikirim") {
+        $pilihanTersedia[] = "selesai";
+    }
+    ?>
 
-                                    <input
-                                        type="hidden"
-                                        name="jenis"
-                                        value="status"
-                                    >
+    <?php if (count($pilihanTersedia) > 1): ?>
+        <form method="POST" class="status-form">
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+            >
 
-                                    <select name="nilai" aria-label="Status pesanan">
-                                        <?php foreach ($statusPilihan as $pilihan): ?>
-                                            <option
-                                                value="<?= e($pilihan) ?>"
-                                                <?= $row["status"] === $pilihan ? "selected" : "" ?>
-                                            >
-                                                <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
+            <input
+                type="hidden"
+                name="id"
+                value="<?= (int)$row["id"] ?>"
+            >
 
-                                    <button type="submit">Simpan</button>
-                                </form>
-                            </td>
+            <input
+                type="hidden"
+                name="jenis"
+                value="status"
+            >
+
+            <select name="nilai" aria-label="Status pesanan">
+                <?php foreach ($pilihanTersedia as $pilihan): ?>
+                    <option
+                        value="<?= e($pilihan) ?>"
+                        <?= $statusSekarang === $pilihan ? "selected" : "" ?>
+                    >
+                        <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <button type="submit">Simpan</button>
+        </form>
+    <?php else: ?>
+        <?= e(ucfirst(str_replace("_", " ", $statusSekarang))) ?>
+    <?php endif; ?>
+</td>
+
 
                             <td>
-                                <form method="POST" class="status-form">
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-                                    >
-
-                                    <input
-                                        type="hidden"
-                                        name="id"
-                                        value="<?= (int)$row["id"] ?>"
-                                    >
-
-                                    <input
-                                        type="hidden"
-                                        name="jenis"
-                                        value="payment_status"
-                                    >
-
-                                    <select name="nilai" aria-label="Status pembayaran">
-                                        <?php foreach ($pembayaranPilihan as $pilihan): ?>
-                                            <option
-                                                value="<?= e($pilihan) ?>"
-                                                <?= $row["payment_status"] === $pilihan ? "selected" : "" ?>
-                                            >
-                                                <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-
-                                    <button type="submit">Simpan</button>
-                                </form>
+                                <span class="<?= $sudahBayar ? "payment-paid" : "payment-pending" ?>">
+                                    <?= $sudahBayar ? "Sudah Bayar" : "Belum Bayar" ?>
+                                </span>
                             </td>
 
                             <td>
@@ -557,7 +650,7 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 
                 <?php else: ?>
                     <tr>
-                        <td colspan="10" class="empty">
+                        <td colspan="11" class="empty">
                             Belum ada pesanan atau pesanan tidak ditemukan.
                         </td>
                     </tr>
@@ -567,7 +660,9 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
         </div>
     </section>
 
-    <a href="dashboard.php" class="btn btn-secondary">← Kembali ke Dashboard</a>
+    <a href="dashboard.php" class="btn btn-secondary">
+        ← Kembali ke Dashboard
+    </a>
 </main>
 
 </body>
@@ -576,4 +671,3 @@ $resultPesanan = mysqli_stmt_get_result($stmt);
 <?php
 mysqli_stmt_close($stmt);
 ?>
-```
