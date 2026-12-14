@@ -35,6 +35,7 @@ function tanggalIndonesia($tanggal) {
         date("Y", $timestamp);
 }
 
+// FILTER TANGGAL
 $tanggalMulai = $_GET["mulai"] ?? date("Y-m-01");
 $tanggalAkhir = $_GET["akhir"] ?? date("Y-m-d");
 
@@ -46,6 +47,7 @@ if ($tanggalMulai > $tanggalAkhir) {
     exit("Tanggal mulai tidak boleh melewati tanggal akhir.");
 }
 
+// RINGKASAN PENJUALAN
 $sqlRingkasan = "
     SELECT
         COUNT(*) AS total_pesanan,
@@ -62,17 +64,33 @@ $sqlRingkasan = "
 ";
 
 $stmtRingkasan = mysqli_prepare($conn, $sqlRingkasan);
-mysqli_stmt_bind_param($stmtRingkasan, "ss", $tanggalMulai, $tanggalAkhir);
+
+mysqli_stmt_bind_param(
+    $stmtRingkasan,
+    "ss",
+    $tanggalMulai,
+    $tanggalAkhir
+);
+
 mysqli_stmt_execute($stmtRingkasan);
+
 $resultRingkasan = mysqli_stmt_get_result($stmtRingkasan);
 $ringkasan = mysqli_fetch_assoc($resultRingkasan);
+
 mysqli_stmt_close($stmtRingkasan);
 
+// DAFTAR TRANSAKSI
 $sqlPesanan = "
     SELECT
-        id, invoice_number, user_id, total_price,
-        shipping_cost, grand_total, status,
-        payment_status, created_at
+        id,
+        invoice_number,
+        user_id,
+        total_price,
+        shipping_cost,
+        grand_total,
+        status,
+        payment_status,
+        created_at
     FROM orders
     WHERE created_at >= ?
       AND created_at < DATE_ADD(?, INTERVAL 1 DAY)
@@ -80,683 +98,965 @@ $sqlPesanan = "
 ";
 
 $stmtPesanan = mysqli_prepare($conn, $sqlPesanan);
-mysqli_stmt_bind_param($stmtPesanan, "ss", $tanggalMulai, $tanggalAkhir);
-mysqli_stmt_execute($stmtPesanan);
-$resultPesanan = mysqli_stmt_get_result($stmtPesanan);
 
+mysqli_stmt_bind_param(
+    $stmtPesanan,
+    "ss",
+    $tanggalMulai,
+    $tanggalAkhir
+);
+
+mysqli_stmt_execute($stmtPesanan);
+
+$resultPesanan = mysqli_stmt_get_result($stmtPesanan);
 $totalBaris = mysqli_num_rows($resultPesanan);
+
 $tanggalCetak = date("d-m-Y H:i");
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laporan Penjualan - Sembako-Kita</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-    :root {
-        --primary: #258b8c;
-        --dark: #243b3b;
-        --muted: #647474;
-        --line: #dce5e5;
-        --light: #f2f8f7;
-    }
+    <title>Laporan Penjualan | Sembako-Kita</title>
 
-    * {
-        box-sizing: border-box;
-    }
+    <link rel="stylesheet" href="admin.css">
 
-    body {
-        margin: 0;
-        padding: 0;
-        background: #edf2f2;
-        color: var(--dark);
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 14px;
-        line-height: 1.5;
-    }
-
-    .topbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        padding: 16px 4%;
-        background: var(--primary);
-        color: white;
-    }
-
-    .topbar a {
-        color: white;
-        text-decoration: none;
-    }
-
-    .page {
-        max-width: 1200px;
-        margin: 28px auto;
-        padding: 0 20px;
-    }
-
-    .filter-card,
-    .report {
-        background: white;
-        border-radius: 10px;
-        padding: 22px;
-        margin-bottom: 20px;
-        box-shadow: 0 3px 14px rgba(0,0,0,.05);
-    }
-
-    .filter-form {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: end;
-        gap: 12px;
-    }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    input[type="date"] {
-        min-height: 39px;
-        padding: 8px;
-        border: 1px solid #cbd7d7;
-        border-radius: 5px;
-        font: inherit;
-    }
-
-    .btn {
-        display: inline-block;
-        padding: 10px 15px;
-        border: 0;
-        border-radius: 5px;
-        background: var(--primary);
-        color: white;
-        text-decoration: none;
-        cursor: pointer;
-        font: inherit;
-    }
-
-    .btn-secondary {
-        background: #657474;
-    }
-
-    .report {
-        padding: 30px;
-    }
-
-    .report-header {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding-bottom: 20px;
-        border-bottom: 3px solid var(--primary);
-    }
-
-    .brand-mark {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 62px;
-        height: 62px;
-        border-radius: 12px;
-        background: var(--light);
-        color: var(--primary);
-        font-size: 30px;
-        font-weight: bold;
-    }
-
-    .brand-name {
-        margin: 0;
-        color: var(--primary);
-        font-size: 24px;
-        letter-spacing: 1px;
-    }
-
-    .brand-subtitle {
-        margin: 3px 0 0;
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    .report-title {
-        margin: 24px 0 4px;
-        text-align: center;
-        font-size: 20px;
-        letter-spacing: .5px;
-        text-transform: uppercase;
-    }
-
-    .report-period {
-        margin: 0 0 22px;
-        text-align: center;
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    .summary-heading,
-    .table-heading {
-        margin: 22px 0 10px;
-        font-size: 14px;
-        font-weight: bold;
-    }
-
-    .summary {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .summary-item {
-        padding: 14px;
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--primary);
-        border-radius: 5px;
-        min-width: 0;
-    }
-
-    .summary-label {
-        margin: 0 0 8px;
-        color: var(--muted);
-        font-size: 11px;
-    }
-
-    .summary-value {
-        display: block;
-        overflow-wrap: anywhere;
-        font-size: 19px;
-        font-weight: bold;
-    }
-
-    .summary-item.revenue {
-        background: var(--light);
-    }
-
-    .summary-item.revenue .summary-value {
-        color: var(--primary);
-        font-size: 16px;
-    }
-
-    .table-wrap {
-        width: 100%;
-    }
-
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        table-layout: auto;
-        font-size: 11px;
-    }
-
-    thead {
-        display: table-header-group;
-    }
-
-    tr {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-
-    th {
-        padding: 10px 7px;
-        background: var(--primary);
-        color: white;
-        border: 1px solid var(--primary);
-        text-align: left;
-        font-weight: bold;
-    }
-
-    td {
-        padding: 9px 7px;
-        border: 1px solid var(--line);
-        vertical-align: top;
-        overflow-wrap: anywhere;
-    }
-
-    tbody tr:nth-child(even) {
-        background: #f7fafa;
-    }
-
-    .center {
-        text-align: center;
-    }
-
-    .money {
-        text-align: right;
-        white-space: nowrap;
-    }
-
-    .status {
-        display: inline-block;
-        padding: 3px 6px;
-        border: 1px solid #d5e5e2;
-        border-radius: 4px;
-        font-size: 10px;
-        white-space: nowrap;
-    }
-
-    .status-pending {
-        background: #fff5d9;
-        border-color: #ead9a8;
-    }
-
-    .status-batal {
-        background: #fff0f0;
-        border-color: #e9caca;
-    }
-
-    .empty {
-        padding: 24px;
-        text-align: center;
-        color: var(--muted);
-    }
-
-    .report-footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        margin-top: 20px;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-        color: var(--muted);
-        font-size: 10px;
-    }
-
-    .signature {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 28px;
-    }
-
-    .signature-box {
-        width: 210px;
-        text-align: center;
-        font-size: 12px;
-    }
-
-    .signature-space {
-        height: 62px;
-    }
-
-    .print-only {
-        display: none;
-    }
-
-    @media (max-width: 750px) {
-        .page {
-            padding: 0 10px;
+    <style>
+        * {
+            box-sizing: border-box;
         }
 
-        .report {
-            padding: 16px;
+        /* INTRO */
+        .report-intro {
+            margin-bottom: 24px;
         }
 
-        .summary {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .report-intro h1 {
+            margin: 0 0 7px;
+            color: #263B3B;
+            font-size: 27px;
+            font-weight: 800;
         }
 
-        .brand-name {
-            font-size: 20px;
-        }
-
-        .report-header {
-            gap: 10px;
-        }
-
-        .brand-mark {
-            width: 48px;
-            height: 48px;
-        }
-    }
-
-    @page {
-        size: A4 landscape;
-        margin: 12mm;
-    }
-
-    @media print {
-        html,
-        body {
-            width: 100%;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: white !important;
-            color: #172727 !important;
-            font-size: 10px;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-
-        .no-print,
-        .topbar,
-        .filter-card {
-            display: none !important;
-        }
-
-        .page {
-            width: 100%;
-            max-width: none;
+        .report-intro p {
             margin: 0;
-            padding: 0;
+            color: #71817F;
+            line-height: 1.6;
         }
 
-        .report {
+        /* FILTER */
+        .report-filter {
+            display: flex;
+            align-items: end;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .report-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .report-field label {
+            color: #365F59;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .report-field input {
+            width: 100%;
+            min-height: 43px;
+            padding: 10px 12px;
+            border: 1px solid #DCE7E5;
+            border-radius: 9px;
+            font-family: inherit;
+            color: #365F59;
+        }
+
+        .report-field input:focus {
+            outline: 2px solid #B9E8E4;
+            border-color: #359FA0;
+        }
+
+        .report-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .report-actions button,
+        .report-actions a {
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .btn-report {
+            background: #359FA0;
+            color: white;
+        }
+
+        .btn-report:hover {
+            background: #287F80;
+        }
+
+        .btn-reset {
+            background: #EDF3F2;
+            color: #536663;
+        }
+
+        .btn-print {
+            background: #FFF0C5;
+            color: #8C641F;
+        }
+
+        /* RINGKASAN */
+        .report-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .report-stat {
+            position: relative;
+            overflow: hidden;
+            padding: 21px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.04);
+            border-left: 4px solid #359FA0;
+        }
+
+        .report-stat:nth-child(2) {
+            border-left-color: #36A66A;
+        }
+
+        .report-stat:nth-child(3) {
+            border-left-color: #FFB84D;
+        }
+
+        .report-stat:nth-child(4) {
+            border-left-color: #FF8C52;
+        }
+
+        .report-stat p {
+            margin: 0 0 12px;
+            color: #71817F;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .report-stat strong {
+            display: block;
+            color: #263B3B;
+            font-size: 25px;
+            font-weight: 900;
+            overflow-wrap: anywhere;
+        }
+
+        .report-stat:nth-child(4) strong {
+            color: #359FA0;
+            font-size: 21px;
+        }
+
+        /* DOKUMEN LAPORAN */
+        .report-document {
+            background: white;
+            padding: 27px;
+            border-radius: 15px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.04);
+        }
+
+        .report-document-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #359FA0;
+        }
+
+        .report-logo {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 13px;
+            background: #E5F5F3;
+            color: #359FA0;
+            font-size: 23px;
+            font-weight: 900;
+        }
+
+        .report-brand h2 {
             margin: 0;
-            padding: 0;
-            border: 0;
-            border-radius: 0;
-            box-shadow: none;
+            color: #359FA0;
+            font-size: 23px;
+            font-weight: 900;
+            letter-spacing: .5px;
         }
 
-        .report-header {
-            padding-bottom: 10px;
+        .report-brand p {
+            margin: 5px 0 0;
+            color: #71817F;
+            font-size: 12px;
         }
 
-        .brand-mark {
-            width: 45px;
-            height: 45px;
-            border: 1px solid #b9d9d6;
-            font-size: 22px;
-        }
-
-        .brand-name {
-            font-size: 20px;
-        }
-
-        .report-title {
-            margin-top: 15px;
-            font-size: 16px;
+        .report-document-title {
+            margin: 25px 0 5px;
+            text-align: center;
+            color: #263B3B;
+            font-size: 21px;
+            font-weight: 900;
+            text-transform: uppercase;
         }
 
         .report-period {
-            margin-bottom: 12px;
-            font-size: 10px;
-        }
-
-        .summary-heading,
-        .table-heading {
-            margin: 13px 0 7px;
-            font-size: 11px;
-        }
-
-        .summary {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 7px;
-        }
-
-        .summary-item {
-            padding: 8px;
-            border-radius: 0;
-        }
-
-        .summary-label {
-            margin-bottom: 4px;
-            font-size: 9px;
-        }
-
-        .summary-value {
-            font-size: 15px;
-        }
-
-        .summary-item.revenue .summary-value {
+            margin: 0 0 25px;
+            text-align: center;
+            color: #71817F;
             font-size: 13px;
         }
 
-        table {
+        .report-section-title {
+            margin: 24px 0 13px;
+            color: #365F59;
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        /* RINGKASAN DI DALAM DOKUMEN */
+        .report-document .report-summary {
+            margin-bottom: 24px;
+        }
+
+        /* TABEL */
+        .report-table-wrap {
             width: 100%;
-            font-size: 9px;
+            overflow-x: auto;
+            border: 1px solid #E5ECEA;
+            border-radius: 10px;
         }
 
-        th {
-            padding: 7px 5px;
-            background: #e8f2f1 !important;
-            color: #172727 !important;
-            border: 1px solid #9aabab;
+        .report-table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+            font-size: 12px;
         }
 
-        td {
-            padding: 6px 5px;
-            border: 1px solid #c8d1d1;
+        .report-table th {
+            padding: 14px 11px;
+            background: #EAF6F4;
+            color: #365F59;
+            text-align: left;
+            font-weight: 900;
+            white-space: nowrap;
+            border-bottom: 1px solid #D8E8E5;
         }
 
-        tbody tr:nth-child(even) {
-            background: #f5f8f8 !important;
+        .report-table td {
+            padding: 13px 11px;
+            color: #536663;
+            border-bottom: 1px solid #EDF1F0;
+            vertical-align: middle;
         }
 
-        .status {
-            padding: 2px 4px;
-            font-size: 8px;
+        .report-table tbody tr:hover {
+            background: #F8FCFB;
         }
 
-        .status-pending,
-        .status-batal {
-            background: white !important;
-            color: black !important;
-            border-color: #aaa;
+        .report-table tbody tr:last-child td {
+            border-bottom: none;
         }
 
-        .money {
+        .report-table .center {
+            text-align: center;
+        }
+
+        .report-table .money {
+            text-align: right;
             white-space: nowrap;
         }
 
-        .report-footer {
-            margin-top: 12px;
-            padding-top: 7px;
-            font-size: 9px;
+        .invoice-number {
+            color: #359FA0;
+            font-weight: 800;
+            white-space: nowrap;
         }
 
-        .signature {
-            margin-top: 18px;
-            break-inside: avoid;
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #E5F3F2;
+            color: #187D79;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .status-pending {
+            background: #FFF3D8;
+            color: #A56B17;
+        }
+
+        .status-batal {
+            background: #FCE8E8;
+            color: #B42318;
+        }
+
+        .status-payment {
+            background: #EAF2FF;
+            color: #3565A0;
+        }
+
+        .report-empty {
+            padding: 30px !important;
+            text-align: center;
+            color: #71817F !important;
+        }
+
+        /* FOOTER */
+        .report-document-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 22px;
+            padding-top: 13px;
+            border-top: 1px solid #E5ECEA;
+            color: #71817F;
+            font-size: 11px;
+        }
+
+        .report-signature {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+
+        .report-signature-box {
+            width: 220px;
+            text-align: center;
+            color: #536663;
+            font-size: 12px;
         }
 
         .signature-space {
-            height: 48px;
+            height: 65px;
         }
 
         .print-only {
-            display: block;
+            display: none;
         }
 
-        a {
-            color: inherit;
-            text-decoration: none;
+        /* RESPONSIVE */
+        @media (max-width: 1100px) {
+            .report-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
-    }
-</style>
+
+        @media (max-width: 650px) {
+            .report-intro h1 {
+                font-size: 23px;
+            }
+
+            .report-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .report-stat {
+                padding: 15px;
+            }
+
+            .report-stat strong {
+                font-size: 21px;
+            }
+
+            .report-stat:nth-child(4) strong {
+                font-size: 17px;
+            }
+
+            .report-filter {
+                align-items: stretch;
+            }
+
+            .report-field {
+                min-width: 100%;
+            }
+
+            .report-actions {
+                width: 100%;
+            }
+
+            .report-actions button,
+            .report-actions a {
+                flex: 1;
+            }
+
+            .report-document {
+                padding: 17px;
+            }
+
+            .report-brand h2 {
+                font-size: 19px;
+            }
+
+            .report-document-title {
+                font-size: 18px;
+            }
+
+            .report-document-footer {
+                flex-direction: column;
+            }
+        }
+
+        /* CETAK PDF */
+        @page {
+            size: A4 landscape;
+            margin: 12mm;
+        }
+
+        @media print {
+            html,
+            body {
+                width: 100%;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+                color: #263B3B !important;
+                font-size: 10px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .no-print,
+            .sidebar {
+                display: none !important;
+            }
+
+            .admin-layout {
+                display: block !important;
+                min-height: auto !important;
+            }
+
+            .admin-content {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Sembunyikan ringkasan luar dokumen */
+            .admin-content > .report-summary {
+                display: none !important;
+            }
+
+            .report-summary {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 7px;
+                margin-bottom: 15px;
+            }
+
+            .report-stat {
+                padding: 10px;
+                box-shadow: none;
+                border: 1px solid #DCE5E5;
+                border-left: 3px solid #359FA0;
+                border-radius: 0;
+            }
+
+            .report-stat p {
+                font-size: 9px;
+                margin-bottom: 5px;
+            }
+
+            .report-stat strong,
+            .report-stat:nth-child(4) strong {
+                font-size: 14px;
+            }
+
+            .report-document {
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .report-document-header {
+                padding-bottom: 10px;
+            }
+
+            .report-logo {
+                width: 43px;
+                height: 43px;
+                font-size: 18px;
+            }
+
+            .report-brand h2 {
+                font-size: 19px;
+            }
+
+            .report-document-title {
+                margin-top: 15px;
+                font-size: 16px;
+            }
+
+            .report-period {
+                margin-bottom: 12px;
+                font-size: 10px;
+            }
+
+            .report-section-title {
+                margin: 13px 0 7px;
+                font-size: 11px;
+            }
+
+            .report-table-wrap {
+                overflow: visible;
+                border-radius: 0;
+                border: none;
+            }
+
+            .report-table {
+                min-width: 0;
+                width: 100%;
+                font-size: 9px;
+            }
+
+            .report-table th {
+                padding: 7px 5px;
+                background: #EAF6F4 !important;
+                color: #263B3B !important;
+                border: 1px solid #B9CECA;
+            }
+
+            .report-table td {
+                padding: 6px 5px;
+                border: 1px solid #DCE5E5;
+                color: #263B3B !important;
+            }
+
+            .report-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .status {
+                padding: 3px 5px;
+                font-size: 8px;
+                border: 1px solid #DCE5E5;
+                background: white !important;
+                color: #263B3B !important;
+            }
+
+            .report-document-footer {
+                margin-top: 12px;
+                padding-top: 7px;
+                font-size: 9px;
+            }
+
+            .report-signature {
+                margin-top: 15px;
+                break-inside: avoid;
+            }
+
+            .signature-space {
+                height: 45px;
+            }
+
+            .print-only {
+                display: block;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<header class="topbar no-print">
-    <strong>Admin Sembako-Kita</strong>
-    <a href="dashboard.php">← Kembali ke Dashboard</a>
-</header>
+<div class="admin-layout">
 
-<main class="page">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <section class="filter-card no-print">
-        <h2 style="margin-top:0">Filter Laporan Penjualan</h2>
-
-        <form method="GET" class="filter-form">
-            <div class="field">
-                <label for="mulai">Tanggal Mulai</label>
-                <input type="date" id="mulai" name="mulai"
-                    value="<?= e($tanggalMulai) ?>" required>
-            </div>
-
-            <div class="field">
-                <label for="akhir">Tanggal Akhir</label>
-                <input type="date" id="akhir" name="akhir"
-                    value="<?= e($tanggalAkhir) ?>" required>
-            </div>
-
-            <button class="btn" type="submit">Tampilkan Laporan</button>
-            <a class="btn btn-secondary" href="laporan.php">Reset</a>
-            <button class="btn" type="button" onclick="window.print()">
-                Cetak / Simpan PDF
-            </button>
-        </form>
-    </section>
-
-    <section class="report">
-
-        <div class="report-header">
-            <div class="brand-mark">SK</div>
-            <div>
-                <h1 class="brand-name">SEMBAKO-KITA</h1>
-                <p class="brand-subtitle">
-                    Laporan administrasi penjualan dan transaksi
-                </p>
-            </div>
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
         </div>
 
-        <h2 class="report-title">Laporan Penjualan</h2>
+        <nav class="sidebar-menu">
 
-        <p class="report-period">
-            Periode
-            <strong><?= e(tanggalIndonesia($tanggalMulai)) ?></strong>
-            sampai
-            <strong><?= e(tanggalIndonesia($tanggalAkhir)) ?></strong>
-        </p>
+            <a href="dashboard.php">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
 
-        <h3 class="summary-heading">A. Ringkasan Penjualan</h3>
+            <a href="produk.php">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
 
-        <div class="summary">
-            <div class="summary-item">
-                <p class="summary-label">Total Pesanan</p>
-                <strong class="summary-value">
+            <a href="kategori.php">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
+
+            <a href="pesanan.php">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
+
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php" class="active">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="logout.php">
+                <span class="menu-icon">↪</span>
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="admin-content">
+
+        <div class="report-intro no-print">
+            <h1>📊 Laporan Penjualan</h1>
+            <p>
+                Pantau transaksi, ringkasan pendapatan, dan aktivitas
+                penjualan Sembako-Kita.
+            </p>
+        </div>
+
+        <!-- FILTER TANGGAL -->
+        <section class="admin-panel report-filter-section no-print">
+
+            <h2>🔎 Filter Laporan</h2>
+
+            <p>
+                Pilih rentang tanggal untuk menampilkan laporan penjualan.
+            </p>
+
+            <form method="GET" class="report-filter">
+
+                <div class="report-field">
+                    <label for="mulai">Tanggal Mulai</label>
+                    <input
+                        type="date"
+                        id="mulai"
+                        name="mulai"
+                        value="<?= e($tanggalMulai) ?>"
+                        required
+                    >
+                </div>
+
+                <div class="report-field">
+                    <label for="akhir">Tanggal Akhir</label>
+                    <input
+                        type="date"
+                        id="akhir"
+                        name="akhir"
+                        value="<?= e($tanggalAkhir) ?>"
+                        required
+                    >
+                </div>
+
+                <div class="report-actions">
+                    <button type="submit" class="btn-report">
+                        Tampilkan
+                    </button>
+
+                    <a href="laporan.php" class="btn-reset">
+                        Reset
+                    </a>
+
+                    <button
+                        type="button"
+                        class="btn-print"
+                        onclick="window.print()"
+                    >
+                        🖨 Cetak PDF
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- RINGKASAN UTAMA -->
+        <section class="report-summary">
+
+            <div class="report-stat">
+                <p>Total Pesanan</p>
+                <strong>
                     <?= number_format((int)$ringkasan["total_pesanan"], 0, ",", ".") ?>
                 </strong>
             </div>
 
-            <div class="summary-item">
-                <p class="summary-label">Pesanan Selesai</p>
-                <strong class="summary-value">
+            <div class="report-stat">
+                <p>Pesanan Selesai</p>
+                <strong>
                     <?= number_format((int)$ringkasan["pesanan_selesai"], 0, ",", ".") ?>
                 </strong>
             </div>
 
-            <div class="summary-item">
-                <p class="summary-label">Pesanan Pending</p>
-                <strong class="summary-value">
+            <div class="report-stat">
+                <p>Pesanan Pending</p>
+                <strong>
                     <?= number_format((int)$ringkasan["pesanan_pending"], 0, ",", ".") ?>
                 </strong>
             </div>
 
-            <div class="summary-item revenue">
-                <p class="summary-label">Pendapatan Pesanan Selesai</p>
-                <strong class="summary-value">
+            <div class="report-stat">
+                <p>Pendapatan Pesanan Selesai</p>
+                <strong>
                     <?= rupiah($ringkasan["total_pendapatan"]) ?>
                 </strong>
             </div>
-        </div>
 
-        <h3 class="table-heading">B. Rincian Transaksi</h3>
+        </section>
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th class="center">No.</th>
-                        <th>Nomor Invoice</th>
-                        <th class="center">ID Pelanggan</th>
-                        <th>Tanggal Pesanan</th>
-                        <th class="money">Total Produk</th>
-                        <th class="money">Ongkir</th>
-                        <th class="money">Total Bayar</th>
-                        <th>Status Pesanan</th>
-                        <th>Status Pembayaran</th>
-                    </tr>
-                </thead>
+        <!-- DOKUMEN LAPORAN -->
+        <section class="report-document">
 
-                <tbody>
-                <?php if ($totalBaris > 0): ?>
-                    <?php $no = 1; ?>
+            <div class="report-document-header">
 
-                    <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
-                        <?php
-                        $status = (string)($row["status"] ?? "");
-                        $pembayaran = (string)($row["payment_status"] ?? "");
+                <div class="report-logo">SK</div>
 
-                        $kelasStatus = "";
+                <div class="report-brand">
+                    <h2>SEMBAKO-KITA</h2>
+                    <p>Laporan administrasi penjualan dan transaksi</p>
+                </div>
 
-                        if ($status === "pending") {
-                            $kelasStatus = "status-pending";
-                        } elseif (
-                            in_array($status, ["dibatalkan", "batal"], true)
-                        ) {
-                            $kelasStatus = "status-batal";
-                        }
-                        ?>
+            </div>
+
+            <h2 class="report-document-title">
+                Laporan Penjualan
+            </h2>
+
+            <p class="report-period">
+                Periode
+                <strong><?= e(tanggalIndonesia($tanggalMulai)) ?></strong>
+                sampai
+                <strong><?= e(tanggalIndonesia($tanggalAkhir)) ?></strong>
+            </p>
+
+            <h3 class="report-section-title">
+                A. Ringkasan Penjualan
+            </h3>
+
+            <div class="report-summary">
+
+                <div class="report-stat">
+                    <p>Total Pesanan</p>
+                    <strong>
+                        <?= number_format((int)$ringkasan["total_pesanan"], 0, ",", ".") ?>
+                    </strong>
+                </div>
+
+                <div class="report-stat">
+                    <p>Pesanan Selesai</p>
+                    <strong>
+                        <?= number_format((int)$ringkasan["pesanan_selesai"], 0, ",", ".") ?>
+                    </strong>
+                </div>
+
+                <div class="report-stat">
+                    <p>Pesanan Pending</p>
+                    <strong>
+                        <?= number_format((int)$ringkasan["pesanan_pending"], 0, ",", ".") ?>
+                    </strong>
+                </div>
+
+                <div class="report-stat">
+                    <p>Pendapatan Pesanan Selesai</p>
+                    <strong>
+                        <?= rupiah($ringkasan["total_pendapatan"]) ?>
+                    </strong>
+                </div>
+
+            </div>
+
+            <h3 class="report-section-title">
+                B. Rincian Transaksi
+            </h3>
+
+            <div class="report-table-wrap">
+
+                <table class="report-table">
+
+                    <thead>
+                        <tr>
+                            <th class="center">No.</th>
+                            <th>Nomor Invoice</th>
+                            <th class="center">ID Pelanggan</th>
+                            <th>Tanggal Pesanan</th>
+                            <th class="money">Total Produk</th>
+                            <th class="money">Ongkir</th>
+                            <th class="money">Total Bayar</th>
+                            <th>Status Pesanan</th>
+                            <th>Status Pembayaran</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    <?php if ($totalBaris > 0): ?>
+
+                        <?php $no = 1; ?>
+
+                        <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
+
+                            <?php
+                            $status = (string)($row["status"] ?? "");
+                            $pembayaran = (string)($row["payment_status"] ?? "");
+
+                            $kelasStatus = "";
+
+                            if ($status === "pending") {
+                                $kelasStatus = "status-pending";
+                            } elseif (
+                                in_array($status, ["dibatalkan", "batal"], true)
+                            ) {
+                                $kelasStatus = "status-batal";
+                            }
+                            ?>
+
+                            <tr>
+
+                                <td class="center"><?= $no++ ?></td>
+
+                                <td>
+                                    <span class="invoice-number">
+                                        <?= e($row["invoice_number"] ?: "ORD-" . $row["id"]) ?>
+                                    </span>
+                                </td>
+
+                                <td class="center">
+                                    <?= $row["user_id"] !== null
+                                        ? (int)$row["user_id"]
+                                        : "-" ?>
+                                </td>
+
+                                <td>
+                                    <?= e(date(
+                                        "d-m-Y H:i",
+                                        strtotime($row["created_at"])
+                                    )) ?>
+                                </td>
+
+                                <td class="money">
+                                    <?= rupiah($row["total_price"]) ?>
+                                </td>
+
+                                <td class="money">
+                                    <?= rupiah($row["shipping_cost"]) ?>
+                                </td>
+
+                                <td class="money">
+                                    <strong>
+                                        <?= rupiah($row["grand_total"]) ?>
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    <span class="status <?= e($kelasStatus) ?>">
+                                        <?= e(ucfirst(str_replace("_", " ", $status))) ?>
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status status-payment">
+                                        <?= e(ucfirst(str_replace("_", " ", $pembayaran))) ?>
+                                    </span>
+                                </td>
+
+                            </tr>
+
+                        <?php endwhile; ?>
+
+                    <?php else: ?>
 
                         <tr>
-                            <td class="center"><?= $no++ ?></td>
-                            <td><?= e($row["invoice_number"] ?: "ORD-" . $row["id"]) ?></td>
-                            <td class="center">
-                                <?= $row["user_id"] !== null ? (int)$row["user_id"] : "-" ?>
-                            </td>
-                            <td>
-                                <?= e(date("d-m-Y H:i", strtotime($row["created_at"]))) ?>
-                            </td>
-                            <td class="money"><?= rupiah($row["total_price"]) ?></td>
-                            <td class="money"><?= rupiah($row["shipping_cost"]) ?></td>
-                            <td class="money"><strong><?= rupiah($row["grand_total"]) ?></strong></td>
-                            <td>
-                                <span class="status <?= e($kelasStatus) ?>">
-                                    <?= e(ucfirst(str_replace("_", " ", $status))) ?>
-                                </span>
-                            </td>
-                            <td>
-                                <?= e(ucfirst(str_replace("_", " ", $pembayaran))) ?>
+                            <td colspan="9" class="report-empty">
+                                Belum ada transaksi pada periode laporan ini.
                             </td>
                         </tr>
-                    <?php endwhile; ?>
 
-                <?php else: ?>
-                    <tr>
-                        <td colspan="9" class="empty">
-                            Tidak ada transaksi pada periode laporan ini.
-                        </td>
-                    </tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+                    <?php endif; ?>
 
-        <div class="report-footer">
-            <span>Dokumen laporan internal Sembako-Kita</span>
-            <span>
-                Dicetak pada <?= e($tanggalCetak) ?> |
-                <?= $totalBaris ?> transaksi
-            </span>
-        </div>
+                    </tbody>
 
-        <div class="signature">
-            <div class="signature-box">
-                <p>
-                    Mengetahui,<br>
-                    Admin Sembako-Kita
-                </p>
-                <div class="signature-space"></div>
-                <strong>( ____________________ )</strong>
+                </table>
+
             </div>
-        </div>
 
-    </section>
+            <div class="report-document-footer">
+                <span>Dokumen laporan internal Sembako-Kita</span>
 
-    <div class="no-print" style="margin:16px 0">
-        <a href="dashboard.php" class="btn btn-secondary">
-            ← Kembali ke Dashboard
-        </a>
-    </div>
+                <span>
+                    Dicetak pada <?= e($tanggalCetak) ?> |
+                    <?= $totalBaris ?> transaksi
+                </span>
+            </div>
 
-</main>
+            <div class="report-signature">
+
+                <div class="report-signature-box">
+
+                    <p>
+                        Mengetahui,<br>
+                        Admin Sembako-Kita
+                    </p>
+
+                    <div class="signature-space"></div>
+
+                    <strong>( ____________________ )</strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
 
 <?php
 mysqli_stmt_close($stmtPesanan);

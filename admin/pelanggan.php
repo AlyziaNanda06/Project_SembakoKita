@@ -1,4 +1,4 @@
-```php
+
 <?php
 session_start();
 require_once "../koneksi.php";
@@ -10,11 +10,7 @@ if (!isset($_SESSION["admin_id"])) {
 }
 
 function e($value) {
-    return htmlspecialchars(
-        (string)($value ?? ""),
-        ENT_QUOTES,
-        "UTF-8"
-    );
+    return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
 
 // Pencarian pelanggan
@@ -27,7 +23,7 @@ if (!in_array($role, ["customer", "admin", "semua"], true)) {
     $role = "customer";
 }
 
-// Statistik jumlah akun
+// Statistik akun
 $sqlStatistik = "
     SELECT
         COUNT(*) AS total,
@@ -87,7 +83,6 @@ if ($cari !== "") {
     ";
 
     $types .= "sss";
-
     $kataCari = "%" . $cari . "%";
 
     $params[] = $kataCari;
@@ -115,199 +110,182 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <title>Data Pelanggan | Sembako-Kita</title>
 
-    <title>Kelola Pelanggan - Sembako-Kita</title>
+    <link rel="stylesheet" href="admin.css">
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f7f7;
-            color: #263b3b;
-        }
-
-        header {
-            background: #359fa0;
-            color: white;
-            padding: 20px 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-        }
-
-        header a {
-            color: white;
-            text-decoration: none;
-        }
-
-        main {
-            max-width: 1400px;
-            margin: 30px auto;
-            padding: 0 20px;
-        }
-
-        h1 {
-            margin-top: 0;
-        }
-
-        .muted {
-            color: #718181;
-        }
-
-        .stats {
+        /* STATISTIK */
+        .customer-stats {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-            margin: 25px 0;
+            gap: 18px;
+            margin-bottom: 24px;
         }
 
-        .stat-card {
+        .customer-stat {
             background: white;
             padding: 22px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000008;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.04);
+            border-left: 4px solid #359FA0;
         }
 
-        .stat-card p {
-            margin: 0 0 12px;
-            color: #718181;
+        .customer-stat p {
+            margin: 0 0 10px;
+            color: #71817F;
+            font-weight: 700;
         }
 
-        .stat-card strong {
+        .customer-stat strong {
             font-size: 27px;
-            color: #258b8c;
+            color: #263B3B;
         }
 
-        .card {
-            background: white;
-            padding: 22px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000008;
-            margin-bottom: 22px;
+        .customer-stat:nth-child(2) {
+            border-left-color: #36A66A;
         }
 
-        .filter-form {
+        .customer-stat:nth-child(3) {
+            border-left-color: #FF8C52;
+        }
+
+        /* PENCARIAN DAN FILTER */
+        .customer-filter {
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
         }
 
-        input,
-        select {
-            padding: 11px 12px;
-            border: 1px solid #d5dddd;
-            border-radius: 7px;
-            font-size: 14px;
-        }
-
-        input {
+        .customer-filter input {
             flex: 1;
             min-width: 220px;
         }
 
-        button,
-        .btn {
-            display: inline-block;
-            border: none;
-            padding: 11px 15px;
-            border-radius: 7px;
-            background: #359fa0;
-            color: white;
-            text-decoration: none;
-            cursor: pointer;
-            font-size: 14px;
+        .customer-filter select {
+            min-width: 150px;
         }
 
-        .btn-secondary {
-            background: #718181;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-        }
-
-        table {
+        /* TABEL PELANGGAN */
+        .customer-table-wrap {
             width: 100%;
-            min-width: 1100px;
+            overflow-x: auto;
+            border-radius: 10px;
+        }
+
+        .customer-table {
+            width: 100%;
+            min-width: 1050px;
             border-collapse: collapse;
         }
 
-        th,
-        td {
-            padding: 13px 11px;
+        .customer-table th,
+        .customer-table td {
+            padding: 14px 12px;
             text-align: left;
-            vertical-align: top;
-            border-bottom: 1px solid #edf0f0;
+            vertical-align: middle;
+            border-bottom: 1px solid #EDF0F0;
+            font-size: 13px;
         }
 
-        th {
-            background: #f8fbfb;
+        .customer-table th {
+            background: #F4FAF9;
+            color: #365F59;
+            font-weight: 800;
             white-space: nowrap;
         }
 
-        .name {
-            font-weight: bold;
+        .customer-table tbody tr:hover {
+            background: #F9FCFB;
         }
 
-        .email {
-            color: #718181;
-            font-size: 13px;
-            margin-top: 5px;
+        .customer-table td:first-child {
+            width: 55px;
+            text-align: center;
+        }
+
+        .customer-name {
+            font-weight: 800;
+            color: #263B3B;
+            margin-bottom: 5px;
+        }
+
+        .customer-email {
+            color: #71817F;
+            font-size: 12px;
             overflow-wrap: anywhere;
         }
 
-        .role {
-            display: inline-block;
-            padding: 5px 9px;
-            border-radius: 20px;
-            background: #e0f4f1;
-            color: #267a72;
-            font-size: 12px;
+        .customer-phone {
+            white-space: nowrap;
         }
 
-        .role-admin {
-            background: #fff0c5;
-            color: #805b13;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 28px;
-            color: #718181;
-        }
-
-        .address {
-            max-width: 260px;
+        .customer-address {
+            min-width: 220px;
+            max-width: 280px;
             white-space: normal;
-            line-height: 1.5;
+            line-height: 1.6;
+            color: #536663;
         }
 
-        @media (max-width: 700px) {
-            main {
-                padding: 0 12px;
-            }
+        .customer-date {
+            white-space: nowrap;
+        }
 
-            .stats {
-                grid-template-columns: 1fr;
+        /* BADGE ROLE */
+        .customer-role {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #E5F3F2;
+            color: #187D79;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .customer-role.admin-role {
+            background: #FFF0D8;
+            color: #A56B17;
+        }
+
+        .customer-empty {
+            text-align: center !important;
+            padding: 30px !important;
+            color: #71817F;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .customer-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 520px) {
+            .customer-stats {
+                grid-template-columns: 1fr 1fr;
                 gap: 10px;
             }
 
-            .card {
+            .customer-stat {
                 padding: 15px;
             }
 
-            header {
-                padding: 17px 12px;
+            .customer-stat strong {
+                font-size: 22px;
+            }
+
+            .customer-filter {
+                align-items: stretch;
+            }
+
+            .customer-filter input,
+            .customer-filter select {
+                width: 100%;
+                min-width: 100%;
             }
         }
     </style>
@@ -315,162 +293,245 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
 
 <body>
 
-<header>
-    <strong>Admin Sembako-Kita</strong>
+<div class="admin-layout">
 
-    <a href="dashboard.php">← Dashboard</a>
-</header>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-<main>
-    <h1>Kelola Pelanggan</h1>
-
-    <p class="muted">
-        Lihat informasi akun dan data pelanggan yang terdaftar.
-    </p>
-
-    <section class="stats">
-        <div class="stat-card">
-            <p>Total Semua Akun</p>
-            <strong><?= (int)$statistik["total"] ?></strong>
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
         </div>
 
-        <div class="stat-card">
-            <p>Total Pelanggan</p>
-            <strong><?= (int)$statistik["pelanggan"] ?></strong>
-        </div>
+        <nav class="sidebar-menu">
 
-        <div class="stat-card">
-            <p>Total Admin</p>
-            <strong><?= (int)$statistik["admin"] ?></strong>
-        </div>
-    </section>
-
-    <section class="card">
-        <h2>Cari dan Filter Pelanggan</h2>
-
-        <form method="GET" class="filter-form">
-            <input
-                type="text"
-                name="cari"
-                placeholder="Cari nama, email, atau nomor HP"
-                value="<?= e($cari) ?>"
-            >
-
-            <select name="role">
-                <option
-                    value="customer"
-                    <?= $role === "customer" ? "selected" : "" ?>
-                >
-                    Pelanggan
-                </option>
-
-                <option
-                    value="admin"
-                    <?= $role === "admin" ? "selected" : "" ?>
-                >
-                    Admin
-                </option>
-
-                <option
-                    value="semua"
-                    <?= $role === "semua" ? "selected" : "" ?>
-                >
-                    Semua Akun
-                </option>
-            </select>
-
-            <button type="submit">Cari</button>
-
-            <a href="pelanggan.php" class="btn btn-secondary">
-                Reset
+            <a href="dashboard.php">
+                <span class="menu-icon">▦</span>
+                Dashboard
             </a>
-        </form>
-    </section>
 
-    <section class="card">
-        <h2>Daftar Akun</h2>
+            <a href="produk.php">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Nama dan Email</th>
-                        <th>No. HP</th>
-                        <th>Alamat</th>
-                        <th>Role</th>
-                        <th>Tanggal Daftar</th>
-                    </tr>
-                </thead>
+            <a href="kategori.php">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
 
-                <tbody>
-                <?php if (mysqli_num_rows($resultPelanggan) > 0): ?>
+            <a href="pesanan.php">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
 
-                    <?php $no = 1; ?>
+            <a href="pelanggan.php" class="active">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
 
-                    <?php while ($row = mysqli_fetch_assoc($resultPelanggan)): ?>
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="logout.php">
+                <span class="menu-icon">↪</span>
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="admin-content">
+
+        <h1>Manajemen Pelanggan</h1>
+
+        <p>
+            Lihat informasi akun dan data pelanggan yang terdaftar
+            di Sembako-Kita.
+        </p>
+
+        <!-- STATISTIK -->
+        <section class="customer-stats">
+
+            <div class="customer-stat">
+                <p>Total Semua Akun</p>
+                <strong><?= (int)$statistik["total"] ?></strong>
+            </div>
+
+            <div class="customer-stat">
+                <p>Total Pelanggan</p>
+                <strong><?= (int)$statistik["pelanggan"] ?></strong>
+            </div>
+
+            <div class="customer-stat">
+                <p>Total Admin</p>
+                <strong><?= (int)$statistik["admin"] ?></strong>
+            </div>
+
+        </section>
+
+        <!-- PENCARIAN -->
+        <section class="admin-panel">
+
+            <h2>🔎 Cari dan Filter Pelanggan</h2>
+
+            <p>
+                Cari berdasarkan nama, email, atau nomor HP.
+            </p>
+
+            <form method="GET" class="customer-filter">
+
+                <input
+                    type="text"
+                    name="cari"
+                    placeholder="Masukkan nama, email, atau nomor HP"
+                    value="<?= e($cari) ?>"
+                >
+
+                <select name="role">
+                    <option value="customer"
+                        <?= $role === "customer" ? "selected" : "" ?>>
+                        Pelanggan
+                    </option>
+
+                    <option value="admin"
+                        <?= $role === "admin" ? "selected" : "" ?>>
+                        Admin
+                    </option>
+
+                    <option value="semua"
+                        <?= $role === "semua" ? "selected" : "" ?>>
+                        Semua Akun
+                    </option>
+                </select>
+
+                <button type="submit">Cari</button>
+
+                <a href="pelanggan.php" class="button gray">
+                    Reset
+                </a>
+
+            </form>
+
+        </section>
+
+        <!-- DAFTAR PELANGGAN -->
+        <section class="admin-panel">
+
+            <h2>👥 Daftar Akun</h2>
+
+            <p>
+                Informasi akun pelanggan dan admin yang terdaftar.
+            </p>
+
+            <div class="customer-table-wrap">
+
+                <table class="customer-table">
+
+                    <thead>
                         <tr>
-                            <td><?= $no++ ?></td>
+                            <th>No.</th>
+                            <th>Nama dan Email</th>
+                            <th>No. HP</th>
+                            <th>Alamat</th>
+                            <th>Role</th>
+                            <th>Tanggal Daftar</th>
+                        </tr>
+                    </thead>
 
-                            <td>
-                                <div class="name">
-                                    <?= e($row["name"]) ?>
-                                </div>
+                    <tbody>
 
-                                <div class="email">
-                                    <?= e($row["email"]) ?>
-                                </div>
-                            </td>
+                    <?php if (mysqli_num_rows($resultPelanggan) > 0): ?>
 
-                            <td>
-                                <?= e($row["phone"] ?: "-") ?>
-                            </td>
+                        <?php $no = 1; ?>
 
-                            <td class="address">
-                                <?php
-                                $bagianAlamat = array_filter([
-                                    $row["address"],
-                                    $row["city"],
-                                    $row["province"],
-                                    $row["postal_code"]
-                                ], function ($item) {
-                                    return trim((string)$item) !== "";
-                                });
+                        <?php while ($row = mysqli_fetch_assoc($resultPelanggan)): ?>
 
-                                echo $bagianAlamat
-                                    ? e(implode(", ", $bagianAlamat))
-                                    : "-";
-                                ?>
-                            </td>
+                            <?php
+                            $bagianAlamat = array_filter([
+                                $row["address"],
+                                $row["city"],
+                                $row["province"],
+                                $row["postal_code"]
+                            ], function ($item) {
+                                return trim((string)$item) !== "";
+                            });
 
-                            <td>
-                                <span class="role <?= $row["role"] === "admin" ? "role-admin" : "" ?>">
-                                    <?= e(ucfirst($row["role"] ?? "customer")) ?>
-                                </span>
-                            </td>
+                            $alamatLengkap = $bagianAlamat
+                                ? implode(", ", $bagianAlamat)
+                                : "-";
 
-                            <td>
-                                <?= e($row["created_at"]) ?>
+                            $isAdmin = ($row["role"] === "admin");
+                            ?>
+
+                            <tr>
+
+                                <td><?= $no++ ?></td>
+
+                                <td>
+                                    <div class="customer-name">
+                                        <?= e($row["name"]) ?>
+                                    </div>
+
+                                    <div class="customer-email">
+                                        <?= e($row["email"]) ?>
+                                    </div>
+                                </td>
+
+                                <td class="customer-phone">
+                                    <?= e($row["phone"] ?: "-") ?>
+                                </td>
+
+                                <td class="customer-address">
+                                    <?= e($alamatLengkap) ?>
+                                </td>
+
+                                <td>
+                                    <span class="customer-role <?= $isAdmin ? "admin-role" : "" ?>">
+                                        <?= e(ucfirst($row["role"] ?? "customer")) ?>
+                                    </span>
+                                </td>
+
+                                <td class="customer-date">
+                                    <?= e($row["created_at"]) ?>
+                                </td>
+
+                            </tr>
+
+                        <?php endwhile; ?>
+
+                    <?php else: ?>
+
+                        <tr>
+                            <td colspan="6" class="customer-empty">
+                                Tidak ada akun yang ditemukan.
                             </td>
                         </tr>
-                    <?php endwhile; ?>
 
-                <?php else: ?>
-                    <tr>
-                        <td colspan="6" class="empty">
-                            Tidak ada akun yang ditemukan.
-                        </td>
-                    </tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
+                    <?php endif; ?>
 
-    <a href="dashboard.php" class="btn btn-secondary">
-        ← Kembali ke Dashboard
-    </a>
-</main>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
 
 </body>
 </html>
@@ -478,4 +539,3 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
 <?php
 mysqli_stmt_close($stmt);
 ?>
-```

@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -20,8 +19,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($username === "" || $password === "") {
         $error = "Username dan password wajib diisi.";
     } else {
-
-        // Cari akun admin berdasarkan username
         $stmt = mysqli_prepare(
             $conn,
             "SELECT id, username, password
@@ -39,9 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             mysqli_stmt_close($stmt);
 
-            // Verifikasi password
             if ($admin && password_verify($password, $admin["password"])) {
-
                 session_regenerate_id(true);
 
                 $_SESSION["admin_id"] = $admin["id"];
@@ -57,161 +52,121 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Admin | Sembako-Kita</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Admin | Sembako-Kita</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --teal:#0FA3A3; --ink:#14323A; --muted:#5E7378; --yellow:#FFD23F; --coral:#FF6B4A; }
+body { min-height:100vh; padding:20px; display:grid; place-items:center; background:var(--yellow);
+    color:var(--ink); font-family:'Nunito','Segoe UI',sans-serif; }
+.wrapper { width:100%; max-width:1040px; min-height:600px; display:grid; grid-template-columns:1.1fr .9fr;
+    background:#fff; border-radius:36px; padding:14px; box-shadow:0 20px 50px rgba(120,80,0,.22); }
+.shop { background:var(--teal); border-radius:26px; padding:36px; color:#fff; display:flex; flex-direction:column; justify-content:center; }
+.brand { font-size:20px; font-weight:900; margin-bottom:18px; }
+.shop h1 { font-size:clamp(30px,3.6vw,44px); line-height:1.1; font-weight:900; }
+.shop p { margin:12px 0 26px; font-size:16px; line-height:1.55; }
+.tiles { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.tiles li { background:#fff; color:var(--ink); border-radius:22px; padding:16px 6px; text-align:center; font-size:14px; font-weight:800; }
+.tiles span { display:grid; place-items:center; width:64px; height:64px; margin:0 auto 8px; border-radius:50%; font-size:34px; background:#FFF0BD; }
+.tiles li:nth-child(even) span { background:#FFE0D9; }
+.form-side { padding:40px; display:flex; flex-direction:column; justify-content:center; }
+.form-side h2 { font-size:34px; font-weight:900; }
+.intro { color:var(--muted); margin:6px 0 26px; line-height:1.5; }
+.error { background:#FFE8E3; color:#A52D14; border-radius:16px; padding:13px 18px; margin-bottom:18px; font-weight:800; font-size:14px; }
+label { display:block; font-weight:800; font-size:14px; margin:0 0 8px 6px; }
+.field { position:relative; margin-bottom:18px; }
+.field input { width:100%; height:56px; border:2px solid transparent; border-radius:30px; background:#F0F6F6;
+    padding:0 22px; font:700 15px 'Nunito',sans-serif; color:var(--ink); }
+.field input#password { padding-right:90px; }
+.field input:focus { outline:none; border-color:var(--teal); background:#fff; }
+.toggle { position:absolute; right:8px; top:8px; height:40px; padding:0 16px; border:0; border-radius:24px;
+    background:#fff; color:#08706F; font:800 13px 'Nunito',sans-serif; cursor:pointer; }
+.btn { width:100%; height:58px; margin-top:6px; border:0; border-radius:30px; background:var(--coral); color:#2B0A03;
+    font:900 17px 'Nunito',sans-serif; cursor:pointer; }
+.btn:hover { background:#FF8166; }
+.btn:focus-visible, .toggle:focus-visible, .back:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+.bottom { margin-top:28px; text-align:center; }
+.back { color:#08706F; font-weight:800; text-decoration:none; font-size:14px; }
+@media (max-width:820px) {
+    .wrapper { grid-template-columns:1fr; max-width:460px; }
+    .form-side { order:-1; padding:28px 14px; }
+    .shop { padding:24px 18px; }
+}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            font-family: Arial, sans-serif;
-            background: #f4f8f7;
-        }
-
-        .login-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 35px;
-            background: white;
-            border-radius: 18px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-        }
-
-        .brand {
-            color: #359FA0;
-            text-align: center;
-            font-size: 27px;
-            font-weight: bold;
-        }
-
-        h2 {
-            margin-bottom: 8px;
-            text-align: center;
-            color: #263b3b;
-        }
-
-        .subtitle {
-            margin-bottom: 25px;
-            text-align: center;
-            color: #777;
-            font-size: 14px;
-        }
-
-        label {
-            display: block;
-            margin: 16px 0 7px;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #d5dfdd;
-            border-radius: 8px;
-            font-size: 15px;
-        }
-
-        input:focus {
-            outline: 2px solid #8AD6D1;
-            border-color: #359FA0;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 24px;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #359FA0;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #287f80;
-        }
-
-        .error {
-            padding: 12px;
-            border-radius: 8px;
-            background: #fff0ed;
-            color: #b53a2b;
-            font-size: 14px;
-        }
-
-        .back {
-            display: block;
-            margin-top: 22px;
-            text-align: center;
-            color: #359FA0;
-            text-decoration: none;
-            font-size: 14px;
-        }
-    </style>
+/* Versi tulisan saja */
+body { background:#EEF6F5; }
+.wrapper { max-width:920px; min-height:540px; grid-template-columns:1fr 1fr; padding:0; overflow:hidden;
+    border-radius:20px; box-shadow:0 18px 44px rgba(20,50,58,.12); }
+.shop { border-radius:0; padding:48px; background:#0B6E6E; justify-content:space-between; }
+.shop h1 { font-size:clamp(30px,3.6vw,42px); max-width:11ch; }
+.shop p { margin:16px 0 0; max-width:30ch; }
+.form-side { padding:48px; }
+.field input, .btn { border-radius:12px; }
+.toggle { border-radius:8px; }
+.btn { background:#0B6E6E; color:#fff; }
+.btn:hover { background:#095A5A; }
+@media (max-width:820px) {
+    .wrapper { grid-template-columns:1fr; max-width:440px; }
+    .shop { padding:28px; gap:18px; }
+    .form-side { padding:32px 24px; }
+}
+</style>
 </head>
-
 <body>
+<main class="wrapper">
+    <section class="shop">
+        <div class="brand">Sembako-Kita</div>
+        <div>
+            <h1>Kelola toko dengan lebih mudah</h1>
+            <p>Atur produk, pantau pesanan, dan lihat penjualan dari satu tempat.</p>
+        </div>
+        <small>Khusus pengelola toko</small>
+    </section>
 
-<div class="login-card">
+    <section class="form-side">
+        <h2>Login Admin</h2>
+        <p class="intro">Selamat datang kembali. Masukkan username dan password untuk membuka dashboard.</p>
 
-    <div class="brand">Sembako-Kita</div>
+        <?php if ($error !== ""): ?>
+            <div class="error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?></div>
+        <?php endif; ?>
 
-    <h2>Login Admin</h2>
+        <form method="POST">
+            <label for="username">Username admin</label>
+            <div class="field">
+                <input type="text" id="username" name="username" placeholder="Masukkan username"
+                       value="<?= htmlspecialchars($_POST["username"] ?? "", ENT_QUOTES, "UTF-8") ?>"
+                       autocomplete="username" required autofocus>
+            </div>
 
-    <p class="subtitle">Masuk untuk mengelola toko</p>
+            <label for="password">Password</label>
+            <div class="field">
+                <input type="password" id="password" name="password" placeholder="Masukkan password"
+                       autocomplete="current-password" required>
+                <button type="button" class="toggle" onclick="togglePassword(this)">Lihat</button>
+            </div>
 
-    <?php if ($error !== ""): ?>
-        <p class="error">
-            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-        </p>
-    <?php endif; ?>
+            <button type="submit" class="btn">Masuk ke Dashboard</button>
+        </form>
 
-    <form method="POST" action="">
+        <div class="bottom">
+            <a class="back" href="../index.php">Kembali ke toko</a>
+        </div>
+    </section>
+</main>
 
-        <label for="username">Username Admin</label>
-
-        <input
-            type="text"
-            id="username"
-            name="username"
-            autocomplete="username"
-            required
-        >
-
-        <label for="password">Password</label>
-
-        <input
-            type="password"
-            id="password"
-            name="password"
-            autocomplete="current-password"
-            required
-        >
-
-        <button type="submit">Masuk ke Dashboard</button>
-
-    </form>
-
-    <a href="../index.php" class="back">
-        &larr; Kembali ke halaman toko
-    </a>
-</div>
-
+<script>
+function togglePassword(button) {
+    const input = document.getElementById("password");
+    const hidden = input.type === "password";
+    input.type = hidden ? "text" : "password";
+    button.textContent = hidden ? "Tutup" : "Lihat";
+}
+</script>
 </body>
 </html>

@@ -31,7 +31,7 @@ $pesan = "";
 $error = "";
 $editProduk = null;
 
-// Ambil kategori aktif untuk pilihan dropdown.
+// Ambil kategori aktif.
 $sqlKategori = "SELECT id, name FROM categories
                 WHERE status = 1 ORDER BY name ASC";
 $resultKategori = mysqli_query($conn, $sqlKategori);
@@ -90,11 +90,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             )) {
                 $error = "Berat harus berupa angka bulat nol atau lebih.";
             } else {
-                // Pastikan kategori yang dipilih memang aktif.
+                // Pastikan kategori yang dipilih masih aktif.
                 $cekKategori = mysqli_prepare(
                     $conn,
                     "SELECT id FROM categories WHERE id = ? AND status = 1"
                 );
+
                 mysqli_stmt_bind_param($cekKategori, "i", $kategoriId);
                 mysqli_stmt_execute($cekKategori);
                 $hasilKategori = mysqli_stmt_get_result($cekKategori);
@@ -126,9 +127,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 WHERE id = ?";
 
                         $stmt = mysqli_prepare($conn, $sql);
+
                         mysqli_stmt_bind_param(
                             $stmt,
-                            "isssddiiisssi",
+                            "isssddiissssi",
                             $kategoriId,
                             $nama,
                             $slug,
@@ -155,6 +157,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 )";
 
                         $stmt = mysqli_prepare($conn, $sql);
+
                         mysqli_stmt_bind_param(
                             $stmt,
                             "isssddiissss",
@@ -184,6 +187,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     } else {
                         $error = "Produk gagal disimpan. Periksa kembali data database.";
                     }
+
                     mysqli_stmt_close($stmt);
                 }
             }
@@ -195,6 +199,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $conn,
                     "UPDATE products SET status = 'inactive' WHERE id = ?"
                 );
+
                 mysqli_stmt_bind_param($stmt, "i", $id);
 
                 if (mysqli_stmt_execute($stmt)) {
@@ -212,13 +217,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+// Pesan hasil proses.
 if (isset($_GET["berhasil"])) {
     $pesan = "Data produk berhasil disimpan.";
 } elseif (isset($_GET["dinonaktifkan"])) {
     $pesan = "Produk berhasil dinonaktifkan.";
 }
 
-// Ambil data produk untuk formulir edit.
+// Ambil data produk untuk edit.
 if (isset($_GET["edit"]) && ctype_digit($_GET["edit"])) {
     $idEdit = (int) $_GET["edit"];
 
@@ -226,10 +232,13 @@ if (isset($_GET["edit"]) && ctype_digit($_GET["edit"])) {
         $conn,
         "SELECT * FROM products WHERE id = ? LIMIT 1"
     );
+
     mysqli_stmt_bind_param($stmt, "i", $idEdit);
     mysqli_stmt_execute($stmt);
+
     $resultEdit = mysqli_stmt_get_result($stmt);
     $editProduk = mysqli_fetch_assoc($resultEdit);
+
     mysqli_stmt_close($stmt);
 
     if (!$editProduk) {
@@ -237,7 +246,7 @@ if (isset($_GET["edit"]) && ctype_digit($_GET["edit"])) {
     }
 }
 
-// Ambil semua produk beserta nama kategorinya.
+// Ambil seluruh produk beserta kategori.
 $sqlProduk = "SELECT p.id, p.name, p.sku, p.price,
                      p.discount_price, p.stock, p.status,
                      c.name AS nama_kategori
@@ -246,10 +255,12 @@ $sqlProduk = "SELECT p.id, p.name, p.sku, p.price,
               ORDER BY p.id DESC";
 
 $resultProduk = mysqli_query($conn, $sqlProduk);
+
 if (!$resultProduk) {
     die("Data produk tidak dapat ditampilkan. Periksa struktur tabel products.");
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -257,342 +268,806 @@ if (!$resultProduk) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kelola Produk | Sembako-Kita</title>
 
+    <link rel="stylesheet" href="admin.css">
+
     <style>
-        * { box-sizing: border-box; }
+        /* =====================================
+           KONTEN UTAMA
+        ===================================== */
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f8f7;
-            color: #263b3b;
+        .admin-content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+            box-sizing: border-box;
+            background: #f5f9f8;
         }
 
-        header {
-            padding: 18px 5%;
-            background: #359FA0;
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
+        .admin-content > h1 {
+            margin: 0 0 8px;
+            color: #205d5b;
+            font-size: 27px;
+            font-weight: 800;
         }
 
-        header a {
-            color: white;
-            text-decoration: none;
+        .admin-content > p {
+            margin: 0 0 24px;
+            color: #71817f;
+            font-size: 14px;
         }
 
-        main {
-            max-width: 1200px;
-            margin: 30px auto;
-            padding: 0 20px;
-        }
+        /* =====================================
+           PANEL
+        ===================================== */
 
-        .panel {
-            background: white;
-            border-radius: 14px;
+        .admin-panel {
+            margin-bottom: 24px;
             padding: 24px;
-            margin-bottom: 25px;
-            box-shadow: 0 4px 15px rgba(0,0,0,.04);
+            background: #ffffff;
+            border: 1px solid #e6efed;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(35, 92, 87, 0.05);
         }
 
-        h1 { margin-top: 0; font-size: 27px; }
-        h2 { font-size: 21px; }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+        .admin-panel h2 {
+            margin: 0 0 18px;
+            color: #285f5d;
+            font-size: 18px;
+            font-weight: 800;
         }
 
-        .field { margin-bottom: 4px; }
-        .full { grid-column: 1 / -1; }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-size: 14px;
-            font-weight: bold;
+        .admin-panel > p {
+            margin: -8px 0 18px;
+            color: #7b8987;
+            font-size: 13px;
         }
 
-        input, select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #d5dfdd;
-            border-radius: 7px;
-            font: inherit;
-            background: white;
-        }
-
-        textarea { min-height: 85px; resize: vertical; }
-
-        button, .button {
-            display: inline-block;
-            padding: 10px 14px;
-            border: none;
-            border-radius: 7px;
-            background: #359FA0;
-            color: white;
-            text-decoration: none;
-            font-weight: bold;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .orange { background: #FF8C52; }
-        .gray { background: #687776; }
-        .danger { background: #b9473c; }
+        /* =====================================
+           NOTIFIKASI
+        ===================================== */
 
         .notice {
-            padding: 12px 15px;
-            border-radius: 8px;
+            padding: 13px 16px;
             margin-bottom: 18px;
+            border-radius: 9px;
+            font-size: 13px;
         }
 
-        .success { background: #e3f6ed; color: #216b48; }
-        .failure { background: #fff0ed; color: #a63329; }
-
-        .table-wrap { overflow-x: auto; }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 850px;
-        }
-
-        th, td {
-            padding: 12px;
-            border-bottom: 1px solid #e7eeec;
-            text-align: left;
-            font-size: 14px;
-        }
-
-        th { background: #f1f8f7; }
-
-        .status {
-            padding: 5px 8px;
-            border-radius: 5px;
-            font-size: 12px;
+        .notice.success {
+            color: #216b48;
             background: #e3f6ed;
+            border: 1px solid #bce8d0;
         }
 
-        .inactive { background: #eee; color: #666; }
-        .actions { display: flex; gap: 7px; align-items: center; }
-        .actions form { margin: 0; }
+        .notice.failure {
+            color: #a33d35;
+            background: #fff0ed;
+            border: 1px solid #f4c9c2;
+        }
 
-        @media (max-width: 650px) {
-            .form-grid { grid-template-columns: 1fr; }
-            .full { grid-column: auto; }
-            .panel { padding: 17px; }
+        /* =====================================
+           FORM PRODUK
+        ===================================== */
+
+        .product-form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .product-field {
+            min-width: 0;
+        }
+
+       .product-field.full {
+    grid-column: auto;
+}
+
+        .product-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: #405b58;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .product-field input,
+        .product-field select,
+        .product-field textarea {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            padding: 11px 13px;
+            border: 1px solid #dce8e5;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #344b48;
+            font-family: inherit;
+            font-size: 13px;
+            box-sizing: border-box;
+            transition: .2s;
+        }
+
+        .product-field input,
+        .product-field select {
+            height: 43px;
+        }
+
+        .product-field textarea {
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .product-field input:focus,
+        .product-field select:focus,
+        .product-field textarea:focus {
+            outline: none;
+            border-color: #359FA0;
+            box-shadow: 0 0 0 3px rgba(53, 159, 160, .12);
+        }
+
+        .product-form-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .product-form-actions button,
+        .product-form-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .product-form-actions button {
+            color: #ffffff;
+            background: #359FA0;
+        }
+
+        .product-form-actions button:hover {
+            background: #287f80;
+        }
+
+        .product-form-actions a {
+            color: #526461;
+            background: #edf2f1;
+        }
+
+        /* =====================================
+           TABEL PRODUK
+        ===================================== */
+
+        .table-wrap {
+            width: 100%;
+            max-height: 540px;
+            overflow: auto;
+            border: 1px solid #e6efed;
+            border-radius: 10px;
+        }
+
+        .product-table {
+            width: 100%;
+            min-width: 950px;
+            border-collapse: collapse;
+            background: #ffffff;
+        }
+
+        .product-table th,
+        .product-table td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #edf1f0;
+            font-size: 13px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .product-table th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #edf7f5;
+            color: #326d69;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .product-table td {
+            color: #526461;
+        }
+
+        .product-table tbody tr:hover {
+            background: #f8fcfb;
+        }
+
+        .product-table td strong {
+            color: #345c58;
+            font-size: 13px;
+        }
+
+        .product-table small {
+            display: inline-block;
+            margin-top: 4px;
+            color: #c16b47;
+            font-weight: 700;
+        }
+
+        /* =====================================
+           STATUS
+        ===================================== */
+
+        .product-status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #e3f6ed;
+            color: #216b48;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .product-status.inactive {
+            background: #eeeeee;
+            color: #666666;
+        }
+
+        /* =====================================
+           TOMBOL AKSI
+        ===================================== */
+
+        .product-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: nowrap;
+        }
+
+        .product-actions form {
+            margin: 0;
+        }
+
+        .product-actions button,
+        .product-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 32px;
+            padding: 7px 11px;
+            border: none;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .product-actions a.button.orange {
+            color: #ffffff;
+            background: #f39a50;
+        }
+
+        .product-actions a.button.orange:hover {
+            background: #df8135;
+        }
+
+        .product-actions button.danger {
+            color: #ffffff;
+            background: #df6c61;
+        }
+
+        .product-actions button.danger:hover {
+            background: #c94e43;
+        }
+
+        /* =====================================
+           SIDEBAR LOGOUT
+        ===================================== */
+
+        .sidebar-bottom form {
+            margin: 0;
+        }
+
+        .sidebar-bottom button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            color: #ffd0c5;
+            background: transparent;
+            border: none;
+            border-top: 1px solid rgba(255,255,255,.2);
+            border-radius: 0;
+            font: inherit;
+            font-weight: 800;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .sidebar-bottom button:hover {
+            background: rgba(255,255,255,.1);
+        }
+
+        .sidebar-bottom .menu-icon {
+            width: 24px;
+            text-align: center;
+        }
+
+        /* =====================================
+           RESPONSIVE
+        ===================================== */
+
+        @media (max-width: 1100px) {
+            .product-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .admin-content {
+                padding: 20px 15px;
+            }
+
+            .admin-panel {
+                padding: 18px;
+            }
+
+            .admin-content > h1 {
+                font-size: 23px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .product-form-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .product-field.full {
+                grid-column: auto;
+            }
+
+            .product-form-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .product-form-actions button,
+            .product-form-actions a {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .table-wrap {
+                max-height: 450px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-<header>
-    <strong>Sembako-Kita | Kelola Produk</strong>
-    <a href="dashboard.php">← Kembali ke Dashboard</a>
-</header>
+<div class="admin-layout">
 
-<main>
-    <h1>Kelola Produk</h1>
-    <p>Tambah, ubah, dan kelola produk toko Sembako-Kita.</p>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <?php if ($pesan !== ""): ?>
-        <div class="notice success"><?= e($pesan) ?></div>
-    <?php endif; ?>
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
+        </div>
 
-    <?php if ($error !== ""): ?>
-        <div class="notice failure"><?= e($error) ?></div>
-    <?php endif; ?>
+        <nav class="sidebar-menu">
 
-    <section class="panel">
-        <h2><?= $editProduk ? "Edit Produk" : "Tambah Produk Baru" ?></h2>
+            <a href="dashboard.php">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
 
-        <?php if (count($daftarKategori) === 0): ?>
-            <div class="notice failure">
-                Belum ada kategori aktif. Tambahkan atau aktifkan kategori terlebih dahulu.
+            <a href="produk.php" class="active">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
+
+            <a href="kategori.php">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
+
+            <a href="pesanan.php">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
+
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <form action="logout.php" method="POST">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                >
+
+                <button type="submit">
+                    <span class="menu-icon">↪</span>
+                    Logout
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="admin-content">
+
+        <h1>Manajemen Produk</h1>
+        <p>Tambah, ubah, dan kelola produk toko Sembako-Kita.</p>
+
+        <!-- NOTIFIKASI -->
+        <?php if ($pesan !== ""): ?>
+            <div class="admin-panel notice success">
+                <?= e($pesan) ?>
             </div>
-        <?php else: ?>
-            <form method="POST" action="produk.php">
-                <input type="hidden" name="csrf_token"
-                       value="<?= e($_SESSION["admin_csrf_token"]) ?>">
-                <input type="hidden" name="aksi" value="simpan">
-                <input type="hidden" name="id"
-                       value="<?= e($editProduk["id"] ?? 0) ?>">
+        <?php endif; ?>
 
-                <div class="form-grid">
-                    <div class="field">
-                        <label for="name">Nama Produk *</label>
-                        <input id="name" name="name" required maxlength="150"
-                               value="<?= e($editProduk["name"] ?? "") ?>">
-                    </div>
+        <?php if ($error !== ""): ?>
+            <div class="admin-panel notice failure">
+                <?= e($error) ?>
+            </div>
+        <?php endif; ?>
 
-                    <div class="field">
-                        <label for="category_id">Kategori *</label>
-                        <select id="category_id" name="category_id" required>
-                            <option value="">-- Pilih Kategori --</option>
-                            <?php foreach ($daftarKategori as $kategori): ?>
-                                <option value="<?= e($kategori["id"]) ?>"
-                                    <?= (string)($editProduk["category_id"] ?? "") ===
-                                        (string)$kategori["id"] ? "selected" : "" ?>>
-                                    <?= e($kategori["name"]) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+        <!-- FORM TAMBAH / EDIT PRODUK -->
+        <section class="admin-panel">
 
-                    <div class="field">
-                        <label for="sku">Kode SKU</label>
-                        <input id="sku" name="sku" maxlength="50"
-                               value="<?= e($editProduk["sku"] ?? "") ?>">
-                    </div>
+            <h2>
+                <?= $editProduk ? "✏️ Edit Produk" : "➕ Tambah Produk Baru" ?>
+            </h2>
 
-                    <div class="field">
-                        <label for="price">Harga Normal (Rp) *</label>
-                        <input id="price" name="price" type="number"
-                               min="0" step="0.01" required
-                               value="<?= e($editProduk["price"] ?? "") ?>">
-                    </div>
+            <?php if (count($daftarKategori) === 0): ?>
 
-                    <div class="field">
-                        <label for="discount_price">Harga Diskon (Rp)</label>
-                        <input id="discount_price" name="discount_price"
-                               type="number" min="0" step="0.01"
-                               value="<?= e($editProduk["discount_price"] ?? "") ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="stock">Stok *</label>
-                        <input id="stock" name="stock" type="number"
-                               min="0" step="1" required
-                               value="<?= e($editProduk["stock"] ?? 0) ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="weight">Berat (gram)</label>
-                        <input id="weight" name="weight" type="number"
-                               min="0" step="1"
-                               value="<?= e($editProduk["weight"] ?? "") ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="status">Status Produk</label>
-                        <select id="status" name="status">
-                            <option value="active"
-                                <?= ($editProduk["status"] ?? "active") === "active"
-                                    ? "selected" : "" ?>>
-                                Aktif
-                            </option>
-                            <option value="inactive"
-                                <?= ($editProduk["status"] ?? "") === "inactive"
-                                    ? "selected" : "" ?>>
-                                Tidak Aktif
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="field full">
-                        <label for="description">Deskripsi Produk</label>
-                        <textarea id="description" name="description"><?= e($editProduk["description"] ?? "") ?></textarea>
-                    </div>
-
-                    <div class="field full">
-                        <label for="shipping_info">Informasi Pengiriman</label>
-                        <textarea id="shipping_info" name="shipping_info"><?= e($editProduk["shipping_info"] ?? "") ?></textarea>
-                    </div>
-
-                    <div class="field full">
-                        <label for="return_policy">Kebijakan Pengembalian</label>
-                        <textarea id="return_policy" name="return_policy"><?= e($editProduk["return_policy"] ?? "") ?></textarea>
-                    </div>
+                <div class="notice failure">
+                    Belum ada kategori aktif. Tambahkan atau aktifkan kategori terlebih dahulu.
                 </div>
 
-                <p>
-                    <button type="submit">
-                        <?= $editProduk ? "Simpan Perubahan" : "Tambah Produk" ?>
-                    </button>
+            <?php else: ?>
 
-                    <?php if ($editProduk): ?>
-                        <a class="button gray" href="produk.php">Batal Edit</a>
-                    <?php endif; ?>
-                </p>
-            </form>
-        <?php endif; ?>
-    </section>
+                <form method="POST" action="produk.php">
 
-    <section class="panel">
-        <h2>Daftar Produk</h2>
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                    >
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nama Produk</th>
-                        <th>Kategori</th>
-                        <th>SKU</th>
-                        <th>Harga</th>
-                        <th>Stok</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php if (mysqli_num_rows($resultProduk) > 0): ?>
-                    <?php while ($produk = mysqli_fetch_assoc($resultProduk)): ?>
+                    <input type="hidden" name="aksi" value="simpan">
+
+                    <input
+                        type="hidden"
+                        name="id"
+                        value="<?= e($editProduk["id"] ?? 0) ?>"
+                    >
+
+                    <div class="product-form-grid">
+
+                        <div class="product-field">
+                            <label for="name">Nama Produk *</label>
+                            <input
+                                id="name"
+                                name="name"
+                                required
+                                maxlength="150"
+                                value="<?= e($editProduk["name"] ?? "") ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="category_id">Kategori *</label>
+                            <select id="category_id" name="category_id" required>
+                                <option value="">-- Pilih Kategori --</option>
+
+                                <?php foreach ($daftarKategori as $kategori): ?>
+                                    <option
+                                        value="<?= e($kategori["id"]) ?>"
+                                        <?= (string)($editProduk["category_id"] ?? "") ===
+                                            (string)$kategori["id"] ? "selected" : "" ?>
+                                    >
+                                        <?= e($kategori["name"]) ?>
+                                    </option>
+                                <?php endforeach; ?>
+
+                            </select>
+                        </div>
+
+                        <div class="product-field">
+                            <label for="sku">Kode SKU</label>
+                            <input
+                                id="sku"
+                                name="sku"
+                                maxlength="50"
+                                value="<?= e($editProduk["sku"] ?? "") ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="price">Harga Normal (Rp) *</label>
+                            <input
+                                id="price"
+                                name="price"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                required
+                                value="<?= e($editProduk["price"] ?? "") ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="discount_price">Harga Diskon (Rp)</label>
+                            <input
+                                id="discount_price"
+                                name="discount_price"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value="<?= e($editProduk["discount_price"] ?? "") ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="stock">Stok *</label>
+                            <input
+                                id="stock"
+                                name="stock"
+                                type="number"
+                                min="0"
+                                step="1"
+                                required
+                                value="<?= e($editProduk["stock"] ?? 0) ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="weight">Berat (gram)</label>
+                            <input
+                                id="weight"
+                                name="weight"
+                                type="number"
+                                min="0"
+                                step="1"
+                                value="<?= e($editProduk["weight"] ?? "") ?>"
+                            >
+                        </div>
+
+                        <div class="product-field">
+                            <label for="status">Status Produk</label>
+                            <select id="status" name="status">
+
+                                <option
+                                    value="active"
+                                    <?= ($editProduk["status"] ?? "active") === "active"
+                                        ? "selected" : "" ?>
+                                >
+                                    Aktif
+                                </option>
+
+                                <option
+                                    value="inactive"
+                                    <?= ($editProduk["status"] ?? "") === "inactive"
+                                        ? "selected" : "" ?>
+                                >
+                                    Tidak Aktif
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="description">Deskripsi Produk</label>
+                            <textarea
+                                id="description"
+                                name="description"
+                            ><?= e($editProduk["description"] ?? "") ?></textarea>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="shipping_info">Informasi Pengiriman</label>
+                            <textarea
+                                id="shipping_info"
+                                name="shipping_info"
+                            ><?= e($editProduk["shipping_info"] ?? "") ?></textarea>
+                        </div>
+
+                        <div class="product-field full">
+                            <label for="return_policy">Kebijakan Pengembalian</label>
+                            <textarea
+                                id="return_policy"
+                                name="return_policy"
+                            ><?= e($editProduk["return_policy"] ?? "") ?></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="product-form-actions">
+
+                        <button type="submit">
+                            <?= $editProduk ? "Simpan Perubahan" : "Tambah Produk" ?>
+                        </button>
+
+                        <?php if ($editProduk): ?>
+                            <a href="produk.php">
+                                Batal Edit
+                            </a>
+                        <?php endif; ?>
+
+                    </div>
+
+                </form>
+
+            <?php endif; ?>
+
+        </section>
+
+        <!-- DAFTAR PRODUK -->
+        <section class="admin-panel">
+
+            <h2>📦 Daftar Produk</h2>
+            <p>Daftar seluruh produk yang tersimpan di database.</p>
+
+            <div class="table-wrap">
+
+                <table class="product-table">
+
+                    <thead>
                         <tr>
-                            <td><?= e($produk["id"]) ?></td>
-                            <td><?= e($produk["name"]) ?></td>
-                            <td><?= e($produk["nama_kategori"] ?? "Tanpa kategori") ?></td>
-                            <td><?= e($produk["sku"] ?? "-") ?></td>
-                            <td>
-                                <?= rupiah($produk["price"] ?? 0) ?>
-                                <?php if ($produk["discount_price"] !== null): ?>
-                                    <br><small>Diskon: <?= rupiah($produk["discount_price"]) ?></small>
-                                <?php endif; ?>
-                            </td>
-                            <td><?= e($produk["stock"]) ?></td>
-                            <td>
-                                <span class="status <?= $produk["status"] === "inactive" ? "inactive" : "" ?>">
-                                    <?= $produk["status"] === "active" ? "Aktif" : "Tidak Aktif" ?>
-                                </span>
-                            </td>
-                            <td>
-                                <div class="actions">
-                                    <a class="button orange"
-                                       href="produk.php?edit=<?= e($produk["id"]) ?>">
-                                        Edit
-                                    </a>
-
-                                    <?php if ($produk["status"] === "active"): ?>
-                                        <form method="POST" action="produk.php"
-                                              onsubmit="return confirm('Nonaktifkan produk ini? Produk tidak akan dihapus permanen.');">
-                                            <input type="hidden" name="csrf_token"
-                                                   value="<?= e($_SESSION["admin_csrf_token"]) ?>">
-                                            <input type="hidden" name="aksi" value="nonaktifkan">
-                                            <input type="hidden" name="id"
-                                                   value="<?= e($produk["id"]) ?>">
-                                            <button type="submit" class="danger">
-                                                Nonaktifkan
-                                            </button>
-                                        </form>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
+                            <th>ID</th>
+                            <th>Nama Produk</th>
+                            <th>Kategori</th>
+                            <th>SKU</th>
+                            <th>Harga</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="8">Belum ada data produk.</td>
-                    </tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
-</main>
+                    </thead>
+
+                    <tbody>
+
+                    <?php if (mysqli_num_rows($resultProduk) > 0): ?>
+
+                        <?php while ($produk = mysqli_fetch_assoc($resultProduk)): ?>
+
+                            <tr>
+
+                                <td><?= e($produk["id"]) ?></td>
+
+                                <td>
+                                    <strong><?= e($produk["name"]) ?></strong>
+                                </td>
+
+                                <td>
+                                    <?= e($produk["nama_kategori"] ?? "Tanpa kategori") ?>
+                                </td>
+
+                                <td><?= e($produk["sku"] ?? "-") ?></td>
+
+                                <td>
+                                    <?= rupiah($produk["price"] ?? 0) ?>
+
+                                    <?php if ($produk["discount_price"] !== null): ?>
+                                        <br>
+                                        <small>
+                                            Diskon: <?= rupiah($produk["discount_price"]) ?>
+                                        </small>
+                                    <?php endif; ?>
+                                </td>
+
+                                <td><?= e($produk["stock"]) ?></td>
+
+                                <td>
+                                    <span class="product-status <?= $produk["status"] === "inactive" ? "inactive" : "" ?>">
+                                        <?= $produk["status"] === "active" ? "Aktif" : "Tidak Aktif" ?>
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="product-actions">
+
+                                        <a
+                                            class="button orange"
+                                            href="produk.php?edit=<?= e($produk["id"]) ?>"
+                                        >
+                                            Edit
+                                        </a>
+
+                                        <?php if ($produk["status"] === "active"): ?>
+
+                                            <form
+                                                method="POST"
+                                                action="produk.php"
+                                                onsubmit="return confirm('Nonaktifkan produk ini? Produk tidak akan dihapus permanen.');"
+                                            >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="aksi"
+                                                    value="nonaktifkan"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="id"
+                                                    value="<?= e($produk["id"]) ?>"
+                                                >
+
+                                                <button type="submit" class="danger">
+                                                    Nonaktifkan
+                                                </button>
+
+                                            </form>
+
+                                        <?php endif; ?>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                        <?php endwhile; ?>
+
+                    <?php else: ?>
+
+                        <tr>
+                            <td colspan="8">Belum ada data produk.</td>
+                        </tr>
+
+                    <?php endif; ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
 
 </body>
 </html>

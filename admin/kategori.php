@@ -118,40 +118,90 @@ if (!$resultKategori) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kelola Kategori | Sembako-Kita</title>
+    <link rel="stylesheet" href="admin.css">
 
     <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f8f7;
-            color: #263b3b;
+        /* SIDEBAR DAN KONTEN ADMIN */
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
         }
 
-        header {
-            padding: 18px 5%;
-            background: #359FA0;
+        .sidebar {
+            flex: 0 0 260px;
+            width: 260px;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,.17);
             color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .admin-content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .admin-content > header {
+            background: white;
+            color: #263B3B;
+            padding: 18px 24px;
+            border-radius: 12px;
+            margin-bottom: 25px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
             gap: 12px;
         }
 
-        header a {
-            color: white;
-            text-decoration: none;
+        .admin-content > main {
+            max-width: none;
+            margin: 0;
+            padding: 0;
         }
 
-        main {
-            max-width: 1100px;
-            margin: 32px auto;
-            padding: 0 20px;
+        /* KONTEN KATEGORI */
+        * {
+            box-sizing: border-box;
         }
 
-        .panel {
+        body {
+            margin: 0;
+            font-family: 'Nunito Sans', sans-serif;
+            background: #F4F8F7;
+            color: #263B3B;
+        }
+
+        .admin-content h1 {
+            margin-top: 0;
+        }
+
+        .admin-content .panel {
             background: white;
             padding: 24px;
             margin-bottom: 24px;
@@ -159,29 +209,29 @@ if (!$resultKategori) {
             box-shadow: 0 4px 15px rgba(0,0,0,.04);
         }
 
-        h1 { margin-top: 0; }
-
-        label {
+        .admin-content label {
             display: block;
             margin: 15px 0 7px;
             font-weight: bold;
             font-size: 14px;
         }
 
-        input, textarea {
+        .admin-content input,
+        .admin-content textarea {
             width: 100%;
             padding: 12px;
-            border: 1px solid #d5dfdd;
+            border: 1px solid #D5DFDD;
             border-radius: 7px;
             font: inherit;
         }
 
-        textarea {
+        .admin-content textarea {
             min-height: 85px;
             resize: vertical;
         }
 
-        button, .button {
+        .admin-content button,
+        .admin-content .button {
             display: inline-block;
             padding: 10px 14px;
             border: none;
@@ -191,85 +241,241 @@ if (!$resultKategori) {
             text-decoration: none;
             cursor: pointer;
             font-weight: bold;
+            font-family: inherit;
         }
 
-        .orange { background: #FF8C52; }
-        .gray { background: #687776; }
+        .admin-content .orange {
+            background: #FF8C52;
+        }
 
-        .notice {
+        .admin-content .gray {
+            background: #687776;
+        }
+
+        .admin-content .notice {
             padding: 12px 15px;
             border-radius: 8px;
             margin-bottom: 18px;
         }
 
-        .success { background: #e3f6ed; color: #216b48; }
-        .failure { background: #fff0ed; color: #a63329; }
+        .admin-content .success {
+            background: #E3F6ED;
+            color: #216B48;
+        }
 
-        .table-wrap { overflow-x: auto; }
+        .admin-content .failure {
+            background: #FFF0ED;
+            color: #A63329;
+        }
 
-        table {
+        .admin-content .table-wrap {
+            overflow-x: auto;
+        }
+
+        .admin-content table {
             width: 100%;
             min-width: 700px;
             border-collapse: collapse;
         }
 
-        th, td {
+        .admin-content th,
+        .admin-content td {
             padding: 13px;
-            border-bottom: 1px solid #e7eeec;
+            border-bottom: 1px solid #E7EEEC;
             text-align: left;
             font-size: 14px;
         }
 
-        th { background: #f1f8f7; }
+        .admin-content th {
+            background: #F1F8F7;
+        }
 
-        .status {
+        .admin-content .status {
             padding: 5px 8px;
             border-radius: 5px;
-            background: #e3f6ed;
-            color: #216b48;
+            background: #E3F6ED;
+            color: #216B48;
             font-size: 12px;
         }
 
-        .inactive {
-            background: #eee;
+        .admin-content .inactive {
+            background: #EEE;
             color: #666;
         }
 
-        .inline-form { margin: 0; }
+        .admin-content .inline-form {
+            margin: 0;
+        }
+        /* FORM TAMBAH KATEGORI */
+.category-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.category-form-grid .form-field {
+    min-width: 0;
+}
+
+.category-form-grid label {
+    margin-top: 0;
+}
+
+.category-form-grid textarea {
+    min-height: 46px;
+    height: 46px;
+}
+
+.category-form-action {
+    margin-top: 18px;
+}
+
+.category-form-action button {
+    min-width: 170px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+    .category-form-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .category-form-action button {
+        width: 100%;
+    }
+}
+        @media (max-width: 760px) {
+            .sidebar {
+                flex-basis: 190px;
+                width: 190px;
+            }
+
+            .admin-content {
+                padding: 15px;
+            }
+        }
 
         @media (max-width: 600px) {
-            .panel { padding: 17px; }
+            .admin-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                min-height: auto;
+                position: relative;
+            }
+
+            .admin-content .panel {
+                padding: 17px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-<header>
-    <strong>Sembako-Kita | Kelola Kategori</strong>
-    <a href="dashboard.php">← Kembali ke Dashboard</a>
-</header>
+<div class="admin-layout">
 
-<main>
-    <h1>Kelola Kategori</h1>
-    <p>Atur kategori untuk mengelompokkan produk toko.</p>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <?php if ($pesan !== ""): ?>
-        <div class="notice success"><?= e($pesan) ?></div>
-    <?php endif; ?>
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
+        </div>
 
-    <?php if ($error !== ""): ?>
-        <div class="notice failure"><?= e($error) ?></div>
-    <?php endif; ?>
+        <nav class="sidebar-menu">
 
-    <section class="panel">
-        <h2>Tambah Kategori Baru</h2>
+            <a href="dashboard.php">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
 
-        <form method="POST">
-            <input type="hidden" name="csrf_token"
-                   value="<?= e($_SESSION["admin_csrf_token"]) ?>">
-            <input type="hidden" name="aksi" value="tambah">
+            <a href="produk.php">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
 
+            <a href="kategori.php" class="active">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
+
+            <a href="pesanan.php">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
+
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="logout.php">
+                <span class="menu-icon">↪</span>
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="admin-content">
+
+        <h1>Kelola Kategori</h1>
+        <p>Atur kategori untuk mengelompokkan produk toko.</p>
+
+        <?php if ($pesan !== ""): ?>
+            <div class="notice success">
+                <?= e($pesan) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($error !== ""): ?>
+            <div class="notice failure">
+                <?= e($error) ?>
+            </div>
+        <?php endif; ?>
+
+        <section class="panel">
+            <h2>Tambah Kategori Baru</h2>
+
+            
+            
+                
+<form method="POST">
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+    >
+
+    <input type="hidden" name="aksi" value="tambah">
+
+    <div class="category-form-grid">
+
+        <div class="form-field">
             <label for="name">Nama Kategori *</label>
+
             <input
                 type="text"
                 id="name"
@@ -278,83 +484,139 @@ if (!$resultKategori) {
                 placeholder="Contoh: Bahan Pokok Utama"
                 required
             >
+        </div>
 
+        <div class="form-field">
             <label for="description">Deskripsi Kategori</label>
+
             <textarea
                 id="description"
                 name="description"
                 placeholder="Jelaskan kategori produk ini..."
             ></textarea>
-
-            <p>
-                <button type="submit">Tambah Kategori</button>
-            </p>
-        </form>
-    </section>
-
-    <section class="panel">
-        <h2>Daftar Kategori</h2>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nama Kategori</th>
-                        <th>Slug</th>
-                        <th>Jumlah Produk</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (mysqli_num_rows($resultKategori) > 0): ?>
-                        <?php while ($kategori = mysqli_fetch_assoc($resultKategori)): ?>
-                            <tr>
-                                <td><?= e($kategori["id"]) ?></td>
-                                <td>
-                                    <strong><?= e($kategori["name"]) ?></strong>
-                                    <?php if (!empty($kategori["description"])): ?>
-                                        <br>
-                                        <small><?= e($kategori["description"]) ?></small>
-                                    <?php endif; ?>
-                                </td>
-                                <td><?= e($kategori["slug"] ?? "-") ?></td>
-                                <td><?= e($kategori["jumlah_produk"]) ?></td>
-                                <td>
-                                    <span class="status <?= (int)$kategori["status"] === 1 ? "" : "inactive" ?>">
-                                        <?= (int)$kategori["status"] === 1 ? "Aktif" : "Tidak Aktif" ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <form method="POST" class="inline-form"
-                                          onsubmit="return confirm('Ubah status kategori ini?');">
-                                        <input type="hidden" name="csrf_token"
-                                               value="<?= e($_SESSION["admin_csrf_token"]) ?>">
-                                        <input type="hidden" name="aksi" value="status">
-                                        <input type="hidden" name="id"
-                                               value="<?= e($kategori["id"]) ?>">
-                                        <input type="hidden" name="status"
-                                               value="<?= (int)$kategori["status"] === 1 ? 0 : 1 ?>">
-
-                                        <button type="submit"
-                                                class="<?= (int)$kategori["status"] === 1 ? "orange" : "gray" ?>">
-                                            <?= (int)$kategori["status"] === 1 ? "Nonaktifkan" : "Aktifkan" ?>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endwhile; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="6">Belum ada kategori.</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
         </div>
-    </section>
-</main>
+
+    </div>
+
+    <div class="category-form-action">
+        <button type="submit">Tambah Kategori</button>
+    </div>
+
+</form>
+        </section>
+
+        <section class="panel">
+
+            <h2>Daftar Kategori</h2>
+
+            <div class="table-wrap">
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama Kategori</th>
+                            <th>Slug</th>
+                            <th>Jumlah Produk</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php if (mysqli_num_rows($resultKategori) > 0): ?>
+
+                            <?php while ($kategori = mysqli_fetch_assoc($resultKategori)): ?>
+
+                                <tr>
+                                    <td><?= e($kategori["id"]) ?></td>
+
+                                    <td>
+                                        <strong>
+                                            <?= e($kategori["name"]) ?>
+                                        </strong>
+
+                                        <?php if (!empty($kategori["description"])): ?>
+                                            <br>
+                                            <small>
+                                                <?= e($kategori["description"]) ?>
+                                            </small>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td><?= e($kategori["slug"] ?? "-") ?></td>
+
+                                    <td><?= e($kategori["jumlah_produk"]) ?></td>
+
+                                    <td>
+                                        <span class="status <?= (int)$kategori["status"] === 1 ? "" : "inactive" ?>">
+                                            <?= (int)$kategori["status"] === 1 ? "Aktif" : "Tidak Aktif" ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <form
+                                            method="POST"
+                                            class="inline-form"
+                                            onsubmit="return confirm('Ubah status kategori ini?');"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="aksi"
+                                                value="status"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="id"
+                                                value="<?= e($kategori["id"]) ?>"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="status"
+                                                value="<?= (int)$kategori["status"] === 1 ? 0 : 1 ?>"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="<?= (int)$kategori["status"] === 1 ? "orange" : "gray" ?>"
+                                            >
+                                                <?= (int)$kategori["status"] === 1 ? "Nonaktifkan" : "Aktifkan" ?>
+                                            </button>
+
+                                        </form>
+                                    </td>
+                                </tr>
+
+                            <?php endwhile; ?>
+
+                        <?php else: ?>
+
+                            <tr>
+                                <td colspan="6">Belum ada kategori.</td>
+                            </tr>
+
+                        <?php endif; ?>
+
+                    </tbody>
+
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
 
 </body>
 </html>

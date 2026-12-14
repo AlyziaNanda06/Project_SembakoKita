@@ -1,4 +1,4 @@
-```php
+
 <?php
 session_start();
 require_once "../koneksi.php";
@@ -9,7 +9,12 @@ if (!isset($_SESSION["admin_id"])) {
     exit;
 }
 
-// Fungsi untuk menghitung jumlah data
+// Pastikan token CSRF tersedia
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+// Fungsi menghitung jumlah data
 function jumlahData($conn, $sql) {
     $result = mysqli_query($conn, $sql);
 
@@ -57,110 +62,117 @@ $username = htmlspecialchars(
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Dashboard Admin | Sembako-Kita</title>
 
+    <link rel="stylesheet" href="admin.css">
+
     <style>
-        * {
-            box-sizing: border-box;
+        /* SIDEBAR */
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
         }
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f8f7;
-            color: #263b3b;
+        .sidebar {
+            flex: 0 0 260px;
+            width: 260px;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
         }
 
-        .navbar {
-            background: #359FA0;
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,.17);
             color: white;
-            padding: 18px 5%;
+        }
+
+        /* KONTEN */
+        .admin-content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .admin-topbar {
+            background: white;
+            color: #263B3B;
+            padding: 18px 24px;
+            border-radius: 12px;
+            margin-bottom: 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 15px;
-            flex-wrap: wrap;
         }
 
-        .brand {
-            font-size: 22px;
-            font-weight: bold;
-        }
-
-        .admin-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .admin-info form {
-            margin: 0;
-        }
-
-        .logout-button {
-            padding: 9px 15px;
-            background: #FF8C52;
-            border: none;
-            border-radius: 7px;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .container {
-            max-width: 1150px;
-            margin: 35px auto;
-            padding: 0 20px;
-        }
-
-        .welcome {
+        .welcome-section {
             margin-bottom: 28px;
         }
 
-        .welcome h1 {
-            margin-bottom: 8px;
+        .welcome-section h1 {
+            margin: 0 0 8px;
             font-size: 28px;
         }
 
-        .welcome p {
+        .welcome-section p {
             margin: 0;
-            color: #6d7d7c;
+            color: #71817F;
         }
 
+        /* RINGKASAN */
         .stats {
             display: grid;
-            grid-template-columns: repeat(
-                auto-fit,
-                minmax(210px, 1fr)
-            );
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 20px;
         }
 
         .stat-card {
+            position: relative;
             padding: 25px;
             background: white;
             border-radius: 14px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 15px rgba(0,0,0,.04);
             border-left: 5px solid #359FA0;
         }
 
         .stat-card h3 {
             margin: 0 0 14px;
-            color: #657574;
+            color: #71817F;
             font-size: 15px;
         }
 
         .stat-card .number {
             font-size: 32px;
-            font-weight: bold;
-            color: #263b3b;
+            font-weight: 900;
+            color: #263B3B;
+        }
+
+        .stat-icon {
+            font-size: 27px;
+            margin-bottom: 12px;
         }
 
         .section-title {
@@ -168,12 +180,10 @@ $username = htmlspecialchars(
             font-size: 21px;
         }
 
+        /* MENU PENGELOLAAN */
         .menu-grid {
             display: grid;
-            grid-template-columns: repeat(
-                auto-fit,
-                minmax(200px, 1fr)
-            );
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 18px;
         }
 
@@ -181,63 +191,93 @@ $username = htmlspecialchars(
             display: block;
             padding: 23px;
             background: white;
-            border-radius: 12px;
-            color: #263b3b;
+            border-radius: 14px;
+            color: #263B3B;
             text-decoration: none;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,.04);
+            transition: .2s;
+            border: 1px solid #EDF2F0;
         }
 
         .menu-card:hover {
-            transform: translateY(-3px);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 22px rgba(0,0,0,.08);
         }
 
         .menu-card .icon {
-            font-size: 27px;
-            margin-bottom: 12px;
+            font-size: 29px;
+            margin-bottom: 13px;
         }
 
         .menu-card h3 {
             margin: 0 0 8px;
-            color: #287f80;
+            color: #287F80;
+            font-size: 17px;
         }
 
         .menu-card p {
             margin: 0;
-            color: #6d7d7c;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .notice {
-            margin-top: 25px;
-            padding: 15px;
-            background: #e4f5f1;
-            border-radius: 9px;
-            color: #286b63;
+            color: #71817F;
             font-size: 14px;
             line-height: 1.6;
         }
 
-        footer {
-            margin-top: 50px;
-            padding: 22px;
-            text-align: center;
-            color: #7a8988;
-            font-size: 13px;
+        /* INFORMASI */
+        .dashboard-notice {
+            margin-top: 25px;
+            padding: 17px 20px;
+            background: #E4F5F1;
+            border-radius: 10px;
+            color: #286B63;
+            font-size: 14px;
+            line-height: 1.7;
         }
 
-        @media (max-width: 500px) {
-            .welcome h1 {
+        @media (max-width: 1000px) {
+            .menu-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar {
+                flex-basis: 190px;
+                width: 190px;
+            }
+
+            .admin-content {
+                padding: 20px 15px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .admin-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                min-height: auto;
+                position: relative;
+            }
+
+            .stats,
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-topbar {
+                padding: 15px;
+            }
+
+            .welcome-section h1 {
                 font-size: 23px;
-            }
-
-            .navbar {
-                padding: 16px 20px;
-            }
-
-            .container {
-                padding: 0 14px;
             }
         }
     </style>
@@ -245,124 +285,160 @@ $username = htmlspecialchars(
 
 <body>
 
-<header class="navbar">
-    <div class="brand">Sembako-Kita | Admin</div>
+<div class="admin-layout">
 
-    <div class="admin-info">
-        <span>Halo, <?= $username ?></span>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-        <form action="logout.php" method="POST">
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?= htmlspecialchars(
-                    $_SESSION["admin_csrf_token"] ?? "",
-                    ENT_QUOTES,
-                    "UTF-8"
-                ) ?>"
-            >
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
+        </div>
 
-            <button type="submit" class="logout-button">
+        <nav class="sidebar-menu">
+
+            <a href="dashboard.php" class="active">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a href="produk.php">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
+
+            <a href="kategori.php">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
+
+            <a href="pesanan.php">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
+
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="logout.php">
+                <span class="menu-icon">↪</span>
                 Logout
-            </button>
-        </form>
-    </div>
-</header>
-
-<main class="container">
-
-    <section class="welcome">
-        <h1>Dashboard Admin</h1>
-        <p>
-            Selamat datang di panel pengelolaan toko Sembako-Kita.
-        </p>
-    </section>
-
-    <!-- Ringkasan data -->
-    <section class="stats">
-
-        <div class="stat-card">
-            <h3>Total Produk</h3>
-            <div class="number"><?= $totalProduk ?></div>
+            </a>
         </div>
 
-        <div class="stat-card">
-            <h3>Total Kategori</h3>
-            <div class="number"><?= $totalKategori ?></div>
+    </aside>
+
+    <!-- KONTEN DASHBOARD -->
+    <main class="admin-content">
+
+        <header class="admin-topbar">
+            <strong>Dashboard Admin</strong>
+            <span>Halo, <?= $username ?> 👋</span>
+        </header>
+
+        <section class="welcome-section">
+            <h1>Selamat Datang!</h1>
+            <p>
+                Selamat datang di panel pengelolaan toko Sembako-Kita.
+                Pantau aktivitas toko melalui dashboard ini.
+            </p>
+        </section>
+
+        <!-- RINGKASAN DATA -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <h3>Total Produk</h3>
+                <div class="number"><?= $totalProduk ?></div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <h3>Total Kategori</h3>
+                <div class="number"><?= $totalKategori ?></div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🛒</div>
+                <h3>Total Pesanan</h3>
+                <div class="number"><?= $totalPesanan ?></div>
+            </div>
+
+        </section>
+
+        <h2 class="section-title">Menu Pengelolaan</h2>
+
+        <section class="menu-grid">
+
+            <a href="produk.php" class="menu-card">
+                <div class="icon">📦</div>
+                <h3>Kelola Produk</h3>
+                <p>
+                    Kelola informasi produk, harga, dan stok barang.
+                </p>
+            </a>
+
+            <a href="kategori.php" class="menu-card">
+                <div class="icon">🧾</div>
+                <h3>Kelola Kategori</h3>
+                <p>
+                    Kelola kategori barang yang tersedia di toko.
+                </p>
+            </a>
+
+            <a href="pesanan.php" class="menu-card">
+                <div class="icon">🛒</div>
+                <h3>Kelola Pesanan</h3>
+                <p>
+                    Periksa transaksi dan perbarui status pesanan pelanggan.
+                </p>
+            </a>
+
+            <a href="pelanggan.php" class="menu-card">
+                <div class="icon">👥</div>
+                <h3>Data Pelanggan</h3>
+                <p>
+                    Lihat akun, email, nomor telepon, dan alamat pelanggan.
+                </p>
+            </a>
+
+            <a href="laporan.php" class="menu-card">
+                <div class="icon">📊</div>
+                <h3>Laporan Penjualan</h3>
+                <p>
+                    Lihat ringkasan transaksi, total pendapatan,
+                    dan rincian penjualan berdasarkan periode.
+                </p>
+            </a>
+
+        </section>
+
+        <div class="dashboard-notice">
+            <strong>Informasi:</strong>
+            Gunakan menu di atas untuk mengelola data toko.
+            Laporan penjualan dihitung berdasarkan transaksi
+            yang tersimpan di database.
         </div>
 
-        <div class="stat-card">
-            <h3>Total Pesanan</h3>
-            <div class="number"><?= $totalPesanan ?></div>
-        </div>
+    </main>
 
-    </section>
-
-    <h2 class="section-title">Menu Pengelolaan</h2>
-
-    <section class="menu-grid">
-
-        <!-- Kelola produk -->
-        <a href="produk.php" class="menu-card">
-            <div class="icon">📦</div>
-            <h3>Kelola Produk</h3>
-            <p>
-                Kelola informasi produk, harga, dan stok barang.
-            </p>
-        </a>
-
-        <!-- Kelola kategori -->
-        <a href="kategori.php" class="menu-card">
-            <div class="icon">🏷️</div>
-            <h3>Kelola Kategori</h3>
-            <p>
-                Kelola kategori barang yang tersedia di toko.
-            </p>
-        </a>
-
-        <!-- Kelola pesanan -->
-        <a href="pesanan.php" class="menu-card">
-            <div class="icon">🛒</div>
-            <h3>Kelola Pesanan</h3>
-            <p>
-                Periksa transaksi dan perbarui status pesanan pelanggan.
-            </p>
-        </a>
-
-        <!-- Data pelanggan -->
-        <a href="pelanggan.php" class="menu-card">
-            <div class="icon">👥</div>
-            <h3>Data Pelanggan</h3>
-            <p>
-                Lihat akun, email, nomor telepon, dan alamat pelanggan.
-            </p>
-        </a>
-
-        <!-- LAPORAN PENJUALAN: MENU BARU -->
-        <a href="laporan.php" class="menu-card">
-            <div class="icon">📊</div>
-            <h3>Laporan Penjualan</h3>
-            <p>
-                Lihat ringkasan transaksi, total pendapatan,
-                dan rincian penjualan berdasarkan periode.
-            </p>
-        </a>
-
-    </section>
-
-    <div class="notice">
-        <strong>Informasi:</strong>
-        Gunakan menu di atas untuk mengelola data toko.
-        Laporan penjualan dihitung berdasarkan transaksi
-        yang tersimpan di database.
-    </div>
-
-</main>
-
-<footer>
-    &copy; 2026 Sembako-Kita. Panel Administrasi.
-</footer>
+</div>
 
 </body>
 </html>
-```

@@ -233,437 +233,558 @@ mysqli_stmt_execute($stmt);
 $resultPesanan = mysqli_stmt_get_result($stmt);
 ?>
 
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Pesanan | Sembako-Kita</title>
 
-    <title>Kelola Pesanan - Sembako-Kita</title>
+    <link rel="stylesheet" href="admin.css">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+.order-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f7f7;
-            color: #263b3b;
-        }
+.order-stat {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.04);
+    border-left: 4px solid #359FA0;
+}
 
-        header {
-            background: #359fa0;
-            color: white;
-            padding: 20px 5%;
-        }
+.order-stat p {
+    margin: 0 0 10px;
+    color: #71817F;
+    font-weight: 700;
+}
 
-        header a {
-            color: white;
-            text-decoration: none;
-        }
+.order-stat strong {
+    font-size: 27px;
+    color: #263B3B;
+}
 
-        main {
-            max-width: 1500px;
-            margin: 30px auto;
-            padding: 0 20px;
-        }
+.order-stat:nth-child(2) {
+    border-left-color: #FF8C52;
+}
 
-        h1 {
-            margin-top: 0;
-        }
+.order-stat:nth-child(3) {
+    border-left-color: #359FA0;
+}
 
-        .muted {
-            color: #718181;
-        }
+.order-stat:nth-child(4) {
+    border-left-color: #36A66A;
+}
 
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 15px;
-            margin: 25px 0;
-        }
+/* PENCARIAN */
+.order-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
 
-        .stat-card {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000008;
-        }
+.order-search input {
+    flex: 1;
+    min-width: 200px;
+}
 
-        .stat-card p {
-            margin: 0 0 10px;
-            color: #718181;
-        }
+/* TABEL PESANAN */
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 10px;
+}
 
-        .stat-card strong {
-            font-size: 26px;
-        }
+.order-table {
+    width: 100%;
+    min-width: 1250px;
+    border-collapse: collapse;
+    table-layout: auto;
+}
 
-        .card {
-            background: white;
-            padding: 22px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000008;
-            margin-bottom: 20px;
-        }
+.order-table th,
+.order-table td {
+    padding: 12px 10px;
+    font-size: 13px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
 
-        .search-form {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
+.order-table td:nth-child(2) {
+    min-width: 190px;
+    font-weight: 700;
+}
 
-        input[type="text"] {
-            padding: 11px 12px;
-            border: 1px solid #d5dddd;
-            border-radius: 7px;
-            flex: 1;
-            min-width: 180px;
-        }
+.order-table td:nth-child(8) {
+    min-width: 155px;
+}
 
-        button, .btn {
-            display: inline-block;
-            border: none;
-            padding: 10px 13px;
-            border-radius: 7px;
-            background: #359fa0;
-            color: white;
-            text-decoration: none;
-            cursor: pointer;
-            font-size: 13px;
-        }
+/* KOLOM STATUS PESANAN */
+.order-table th:nth-child(9),
+.order-table td:nth-child(9) {
+    min-width: 205px;
+}
 
-        .btn-detail {
-            background: #287c7d;
-            white-space: nowrap;
-        }
+.status-form {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    margin: 0;
+    width: max-content;
+}
 
-        .btn-secondary {
-            background: #718181;
-        }
+.status-form select {
+    width: 115px;
+    min-width: 115px;
+    max-width: 115px;
+    margin: 0;
+    padding: 9px 7px;
+    font-size: 12px;
+    white-space: nowrap;
+}
 
-        .alert {
-            padding: 13px 16px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-            background: #e1f5e8;
-            color: #24653b;
-        }
+.status-form button {
+    width: auto;
+    min-width: 62px;
+    padding: 9px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+}
 
-        .alert-error {
-            background: #fde8e7;
-            color: #9b2929;
-        }
+/* KOLOM PEMBAYARAN DAN AKSI */
+.order-table th:nth-child(10),
+.order-table td:nth-child(10) {
+    min-width: 135px;
+}
 
-        .table-wrap {
-            overflow-x: auto;
-        }
+.order-table th:nth-child(11),
+.order-table td:nth-child(11) {
+    min-width: 90px;
+}
 
-        table {
-            width: 100%;
-            min-width: 1250px;
-            border-collapse: collapse;
-        }
+/* BADGE STATUS */
+.order-status,
+.payment-paid,
+.payment-pending {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+}
 
-        th, td {
-            text-align: left;
-            padding: 13px 10px;
-            border-bottom: 1px solid #edf0f0;
-            vertical-align: top;
-        }
+.order-status {
+    background: #E5F3F2;
+    color: #187D79;
+}
 
-        th {
-            background: #f8fbfb;
-            white-space: nowrap;
-        }
+.payment-paid {
+    background: #E3F6ED;
+    color: #216B48;
+}
 
-        select {
-            width: 145px;
-            padding: 8px;
-            margin-bottom: 7px;
-            border: 1px solid #d5dddd;
-            border-radius: 6px;
-            background: white;
-        }
+.payment-pending {
+    background: #FFF0D8;
+    color: #A56B17;
+}
 
-        .status-form {
-            margin: 0 0 10px;
-        }
+/* TOMBOL DETAIL */
+.btn-detail {
+    background: #287C7D;
+    white-space: nowrap;
+}
 
-        .status-form button {
-            display: block;
-        }
+.empty {
+    text-align: center;
+    padding: 25px !important;
+    color: #71817F;
+}
 
-        .empty {
-            text-align: center;
-            padding: 25px;
-            color: #718181;
-        }
+/* LOGOUT SIDEBAR */
+.sidebar-bottom form {
+    margin: 0;
+}
 
-        .payment-paid {
-            color: #21834a;
-            font-weight: bold;
-        }
+.sidebar-bottom button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    color: #FFD0C5;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(255,255,255,.2);
+    border-radius: 0;
+    font: inherit;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+}
 
-        .payment-pending {
-            color: #b7791f;
-            font-weight: bold;
-        }
+.sidebar-bottom button:hover {
+    background: rgba(255,255,255,.1);
+}
 
-        .payment-method {
-            white-space: nowrap;
-        }
+.sidebar-bottom .menu-icon {
+    width: 24px;
+    text-align: center;
+}
 
-        @media (max-width: 800px) {
-            .stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+/* RESPONSIVE */
+@media (max-width: 900px) {
+    .order-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 
-            main {
-                padding: 0 12px;
-            }
+@media (max-width: 520px) {
+    .order-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
 
-            .card {
-                padding: 15px;
-            }
-        }
+    .order-stat {
+        padding: 15px;
+    }
 
-        @media (max-width: 420px) {
-            .stats {
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-            }
+    .order-stat strong {
+        font-size: 22px;
+    }
+}
 
-            .stat-card {
-                padding: 13px;
-            }
-
-            .stat-card strong {
-                font-size: 21px;
-            }
-        }
     </style>
 </head>
 
 <body>
 
-<header>
-    <strong>Admin Sembako-Kita</strong>
+<div class="admin-layout">
 
-    <span style="float: right;">
-        <a href="dashboard.php">Kembali ke Dashboard</a>
-    </span>
-</header>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-<main>
-    <h1>Kelola Pesanan</h1>
-    <p class="muted">
-        Lihat rincian transaksi dan kelola status pesanan pelanggan.
-    </p>
-
-    <?php if ($pesan !== ""): ?>
-        <div class="alert"><?= e($pesan) ?></div>
-    <?php endif; ?>
-
-    <?php if ($error !== ""): ?>
-        <div class="alert alert-error"><?= e($error) ?></div>
-    <?php endif; ?>
-
-    <section class="stats">
-        <div class="stat-card">
-            <p>Total Pesanan</p>
-            <strong><?= (int)$statistik["total"] ?></strong>
+        <div class="sidebar-brand">
+            <h2>🌱 SembakoKita</h2>
+            <p>Admin Panel</p>
         </div>
 
-        <div class="stat-card">
-            <p>Menunggu</p>
-            <strong><?= (int)$statistik["pending"] ?></strong>
+        <nav class="sidebar-menu">
+
+            <a href="dashboard.php">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a href="produk.php">
+                <span class="menu-icon">📦</span>
+                Kelola Produk
+            </a>
+
+            <a href="kategori.php">
+                <span class="menu-icon">🧾</span>
+                Kelola Kategori
+            </a>
+
+            <a href="pesanan.php" class="active">
+                <span class="menu-icon">🛒</span>
+                Kelola Pesanan
+            </a>
+
+            <a href="pelanggan.php">
+                <span class="menu-icon">👥</span>
+                Data Pelanggan
+            </a>
+
+            <a href="laporan.php">
+                <span class="menu-icon">📊</span>
+                Laporan Penjualan
+            </a>
+
+            <a href="../index.php">
+                <span class="menu-icon">🌐</span>
+                Lihat Website
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <form action="logout.php" method="POST">
+                <input type="hidden" name="csrf_token"
+                       value="<?= e($_SESSION["admin_csrf_token"]) ?>">
+                <button type="submit">
+                    <span class="menu-icon">↪</span>
+                    Logout
+                </button>
+            </form>
         </div>
 
-        <div class="stat-card">
-            <p>Diproses</p>
-            <strong><?= (int)$statistik["diproses"] ?></strong>
-        </div>
+    </aside>
 
-        <div class="stat-card">
-            <p>Selesai</p>
-            <strong><?= (int)$statistik["selesai"] ?></strong>
-        </div>
-    </section>
+    <!-- KONTEN UTAMA -->
+    <main class="admin-content">
 
-    <section class="card">
-        <h2>Cari Pesanan</h2>
+        <h1>Manajemen Pesanan</h1>
+        <p>Lihat rincian transaksi dan kelola status pesanan pelanggan.</p>
 
-        <form method="GET" class="search-form">
-            <input
-                type="text"
-                name="cari"
-                placeholder="Masukkan nomor invoice atau ID pesanan"
-                value="<?= e($cari) ?>"
-            >
+        <!-- PESAN BERHASIL / ERROR -->
+        <?php if ($pesan !== ""): ?>
+            <div class="admin-panel notice success">
+                <?= e($pesan) ?>
+            </div>
+        <?php endif; ?>
 
-            <button type="submit">Cari</button>
+        <?php if ($error !== ""): ?>
+            <div class="admin-panel notice failure">
+                <?= e($error) ?>
+            </div>
+        <?php endif; ?>
 
-            <a href="pesanan.php" class="btn btn-secondary">Reset</a>
-        </form>
-    </section>
+        <!-- STATISTIK PESANAN -->
+        <section class="order-stats">
 
-    <section class="card">
-        <h2>Daftar Pesanan</h2>
+            <div class="order-stat">
+                <p>Total Pesanan</p>
+                <strong><?= (int)$statistik["total"] ?></strong>
+            </div>
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Invoice</th>
-                        <th>ID Pelanggan</th>
-                        <th>Total Produk</th>
-                        <th>Ongkir</th>
-                        <th>Total Bayar</th>
-                        <th>Metode Pembayaran</th>
-                        <th>Tanggal</th>
-                        <th>Status Pesanan</th>
-                        <th>Status Pembayaran</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
+            <div class="order-stat">
+                <p>Menunggu</p>
+                <strong><?= (int)$statistik["pending"] ?></strong>
+            </div>
 
-                <tbody>
-                <?php if (mysqli_num_rows($resultPesanan) > 0): ?>
+            <div class="order-stat">
+                <p>Diproses</p>
+                <strong><?= (int)$statistik["diproses"] ?></strong>
+            </div>
 
-                    <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
-                        <?php
-                        $metode = $row["payment_method"] ?? "";
+            <div class="order-stat">
+                <p>Selesai</p>
+                <strong><?= (int)$statistik["selesai"] ?></strong>
+            </div>
 
-                        if ($metode === "cod") {
-                            $namaMetode = "COD";
-                        } elseif (strpos($metode, "bank_") === 0) {
-                            $namaMetode = "Transfer " . strtoupper(substr($metode, 5));
-                        } else {
-                            $namaMetode = $metode !== "" ? $metode : "Belum dipilih";
-                        }
+        </section>
 
-                        $sudahBayar = $row["payment_status"] === "sudah_bayar";
-                        ?>
+        <!-- PENCARIAN -->
+        <section class="admin-panel">
+
+            <h2>🔎 Cari Pesanan</h2>
+            <p>Cari berdasarkan nomor invoice atau ID pesanan.</p>
+
+            <form method="GET" class="order-search">
+
+                <input
+                    type="text"
+                    name="cari"
+                    placeholder="Masukkan nomor invoice atau ID pesanan"
+                    value="<?= e($cari) ?>"
+                >
+
+                <button type="submit">Cari</button>
+
+                <a href="pesanan.php" class="button gray">
+                    Reset
+                </a>
+
+            </form>
+
+        </section>
+
+        <!-- DAFTAR PESANAN -->
+        <section class="admin-panel">
+
+            <h2>🛒 Daftar Pesanan</h2>
+            <p>Seluruh transaksi pesanan pelanggan yang tersimpan di database.</p>
+
+            <div class="table-wrap">
+
+                <table class="order-table">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Invoice</th>
+                            <th>ID Pelanggan</th>
+                            <th>Total Produk</th>
+                            <th>Ongkir</th>
+                            <th>Total Bayar</th>
+                            <th>Metode Pembayaran</th>
+                            <th>Tanggal</th>
+                            <th>Status Pesanan</th>
+                            <th>Status Pembayaran</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    <?php if (mysqli_num_rows($resultPesanan) > 0): ?>
+
+                        <?php while ($row = mysqli_fetch_assoc($resultPesanan)): ?>
+
+                            <?php
+                            $metode = $row["payment_method"] ?? "";
+
+                            if ($metode === "cod") {
+                                $namaMetode = "COD";
+                            } elseif (strpos($metode, "bank_") === 0) {
+                                $namaMetode = "Transfer " . strtoupper(substr($metode, 5));
+                            } else {
+                                $namaMetode = $metode !== "" ? $metode : "Belum dipilih";
+                            }
+
+                            $sudahBayar = $row["payment_status"] === "sudah_bayar";
+
+                            $statusSekarang = $row["status"];
+                            $pilihanTersedia = [$statusSekarang];
+
+                            if ($statusSekarang === "pending" && $sudahBayar) {
+                                $pilihanTersedia[] = "diproses";
+                            } elseif ($statusSekarang === "diproses") {
+                                $pilihanTersedia[] = "dikirim";
+                            } elseif ($statusSekarang === "dikirim") {
+                                $pilihanTersedia[] = "selesai";
+                            }
+                            ?>
+
+                            <tr>
+
+                                <td><?= (int)$row["id"] ?></td>
+
+                                <td>
+                                    <?= e($row["invoice_number"] ?: "ORD-" . $row["id"]) ?>
+                                </td>
+
+                                <td>
+                                    <?= $row["user_id"] !== null
+                                        ? (int)$row["user_id"]
+                                        : "-" ?>
+                                </td>
+
+                                <td><?= rupiah($row["total_price"]) ?></td>
+
+                                <td><?= rupiah($row["shipping_cost"]) ?></td>
+
+                                <td>
+                                    <strong><?= rupiah($row["grand_total"]) ?></strong>
+                                </td>
+
+                                <td>
+                                    <?= e($namaMetode) ?>
+                                </td>
+
+                                <td><?= e($row["created_at"]) ?></td>
+
+                                <!-- STATUS PESANAN -->
+                                <td>
+
+                                    <?php if (count($pilihanTersedia) > 1): ?>
+
+                                        <form method="POST" class="status-form">
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="id"
+                                                value="<?= (int)$row["id"] ?>"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="jenis"
+                                                value="status"
+                                            >
+
+                                            <select name="nilai" aria-label="Status pesanan">
+
+                                                <?php foreach ($pilihanTersedia as $pilihan): ?>
+
+                                                    <option
+                                                        value="<?= e($pilihan) ?>"
+                                                        <?= $statusSekarang === $pilihan ? "selected" : "" ?>
+                                                    >
+                                                        <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
+                                                    </option>
+
+                                                <?php endforeach; ?>
+
+                                            </select>
+
+                                            <button type="submit">
+                                                Simpan
+                                            </button>
+
+                                        </form>
+
+                                    <?php else: ?>
+
+                                        <span class="order-status">
+                                            <?= e(ucfirst(str_replace("_", " ", $statusSekarang))) ?>
+                                        </span>
+
+                                    <?php endif; ?>
+
+                                </td>
+
+                                <!-- STATUS PEMBAYARAN -->
+                                <td>
+
+                                    <span class="<?= $sudahBayar ? "payment-paid" : "payment-pending" ?>">
+                                        <?= $sudahBayar ? "Sudah Bayar" : "Belum Bayar" ?>
+                                    </span>
+
+                                </td>
+
+                                <!-- DETAIL -->
+                                <td>
+
+                                    <a
+                                        class="button btn-detail"
+                                        href="detail-pesanan.php?id=<?= (int)$row["id"] ?>"
+                                    >
+                                        Detail
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        <?php endwhile; ?>
+
+                    <?php else: ?>
 
                         <tr>
-                            <td><?= (int)$row["id"] ?></td>
-
-                            <td>
-                                <?= e($row["invoice_number"] ?: "ORD-" . $row["id"]) ?>
-                            </td>
-
-                            <td>
-                                <?= $row["user_id"] !== null
-                                    ? (int)$row["user_id"]
-                                    : "-" ?>
-                            </td>
-
-                            <td><?= rupiah($row["total_price"]) ?></td>
-
-                            <td><?= rupiah($row["shipping_cost"]) ?></td>
-
-                            <td>
-                                <strong><?= rupiah($row["grand_total"]) ?></strong>
-                            </td>
-
-                            <td class="payment-method">
-                                <?= e($namaMetode) ?>
-                            </td>
-
-                            <td><?= e($row["created_at"]) ?></td>
-
-                            <td>
-                                
-<td>
-    <?php
-    $statusSekarang = $row["status"];
-    $pilihanTersedia = [$statusSekarang];
-
-    if ($statusSekarang === "pending" && $sudahBayar) {
-        $pilihanTersedia[] = "diproses";
-    } elseif ($statusSekarang === "diproses") {
-        $pilihanTersedia[] = "dikirim";
-    } elseif ($statusSekarang === "dikirim") {
-        $pilihanTersedia[] = "selesai";
-    }
-    ?>
-
-    <?php if (count($pilihanTersedia) > 1): ?>
-        <form method="POST" class="status-form">
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-            >
-
-            <input
-                type="hidden"
-                name="id"
-                value="<?= (int)$row["id"] ?>"
-            >
-
-            <input
-                type="hidden"
-                name="jenis"
-                value="status"
-            >
-
-            <select name="nilai" aria-label="Status pesanan">
-                <?php foreach ($pilihanTersedia as $pilihan): ?>
-                    <option
-                        value="<?= e($pilihan) ?>"
-                        <?= $statusSekarang === $pilihan ? "selected" : "" ?>
-                    >
-                        <?= e(ucfirst(str_replace("_", " ", $pilihan))) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-
-            <button type="submit">Simpan</button>
-        </form>
-    <?php else: ?>
-        <?= e(ucfirst(str_replace("_", " ", $statusSekarang))) ?>
-    <?php endif; ?>
-</td>
-
-
-                            <td>
-                                <span class="<?= $sudahBayar ? "payment-paid" : "payment-pending" ?>">
-                                    <?= $sudahBayar ? "Sudah Bayar" : "Belum Bayar" ?>
-                                </span>
-                            </td>
-
-                            <td>
-                                <a
-                                    class="btn btn-detail"
-                                    href="detail-pesanan.php?id=<?= (int)$row["id"] ?>"
-                                >
-                                    Detail
-                                </a>
+                            <td colspan="11" class="empty">
+                                Belum ada pesanan atau pesanan tidak ditemukan.
                             </td>
                         </tr>
-                    <?php endwhile; ?>
 
-                <?php else: ?>
-                    <tr>
-                        <td colspan="11" class="empty">
-                            Belum ada pesanan atau pesanan tidak ditemukan.
-                        </td>
-                    </tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
+                    <?php endif; ?>
 
-    <a href="dashboard.php" class="btn btn-secondary">
-        ← Kembali ke Dashboard
-    </a>
-</main>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
 
 </body>
 </html>
