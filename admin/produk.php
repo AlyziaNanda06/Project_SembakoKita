@@ -954,6 +954,343 @@ $totalProduk = mysqli_num_rows($resultProduk);
                 padding: 14px;
             }
         }
+
+/* =========================================
+   TAMPILAN KELOLA PRODUK - SEMBAKOKITA
+   MENYESUAIKAN DASHBOARD
+========================================= */
+
+/* BACKGROUND */
+body {
+    background:
+        linear-gradient(rgba(239,250,244,.18), rgba(239,250,244,.18)),
+        url("../static/sembako.png") center center / cover fixed no-repeat !important;
+}
+
+.content {
+    background: transparent !important;
+    padding: 30px 38px;
+}
+
+/* SIDEBAR */
+.sidebar {
+    background: linear-gradient(160deg, #176F68, #12564F 65%, #104B45) !important;
+    box-shadow: 7px 0 25px rgba(15,65,57,.13);
+}
+
+.brand-icon {
+    background: #FFF0C5;
+}
+
+.menu a.active {
+    background: rgba(255,255,255,.19);
+    color: white;
+}
+
+/* HEADER */
+.topbar > div:first-child {
+    background: rgba(255,255,255,.76);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 18px 24px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 6px 20px rgba(34,81,68,.07);
+}
+
+.topbar h1 {
+    color: #174D46;
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.topbar p {
+    color: #35584E;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.admin-profile {
+    background: rgba(255,255,255,.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.8);
+}
+
+/* HILANGKAN BANNER LAMA */
+.page-banner {
+    display: none;
+}
+
+/* KOTAK FORM */
+.form-card {
+    background: rgba(255,255,255,.76) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.85);
+    border-radius: 21px;
+    box-shadow: 0 8px 25px rgba(34,81,68,.08);
+}
+
+.form-card h3 {
+    color: #174D46;
+    font-size: 20px;
+    font-weight: 900;
+}
+
+.form-card > p {
+    color: #405D55;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* INPUT FORM */
+.product-field label {
+    color: #294D43;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.product-field input,
+.product-field select,
+.product-field textarea {
+    background: rgba(255,255,255,.88);
+    border: 1px solid #C9DED5;
+    border-radius: 11px;
+    color: #24433D;
+}
+
+.product-field input:focus,
+.product-field select:focus,
+.product-field textarea:focus {
+    border-color: #258F83;
+    box-shadow: 0 0 0 3px rgba(37,143,131,.13);
+}
+
+/* TOMBOL */
+.btn-simpan {
+    background: linear-gradient(135deg,#258F83,#176F68);
+    border-radius: 11px;
+    box-shadow: 0 5px 13px rgba(37,143,131,.18);
+}
+
+.btn-simpan:hover {
+    background: #145D56;
+}
+
+.btn-batal {
+    border-radius: 11px;
+}
+
+/* JUDUL DAFTAR PRODUK */
+.toolbar > div {
+    background: rgba(255,255,255,.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 14px 20px;
+    border-radius: 15px;
+    border: 1px solid rgba(255,255,255,.85);
+    box-shadow: 0 5px 16px rgba(34,81,68,.06);
+}
+
+.toolbar h3 {
+    color: #174D46;
+    font-size: 20px;
+    font-weight: 900;
+}
+
+.toolbar p {
+    color: #405D55;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.total-badge {
+    background: #DDF5EF;
+    color: #176F68;
+    padding: 9px 16px;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+/* TABEL PRODUK */
+.table-card {
+    background: rgba(255,255,255,.78) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(34,81,68,.08);
+}
+
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+th {
+    background: rgba(221,245,239,.95);
+    color: #176F68;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 16px 13px;
+}
+
+td {
+    color: #405D55;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(205,224,215,.7);
+}
+
+tbody tr:hover {
+    background: rgba(221,245,239,.55);
+}
+
+.nama-produk {
+    color: #174D46;
+    font-weight: 900;
+}
+
+.harga {
+    color: #174D46;
+    font-weight: 900;
+}
+
+.harga-diskon {
+    color: #E87950;
+    font-weight: 900;
+}
+
+/* BADGE */
+.sku {
+    background: #EAF2EF;
+    color: #405D55;
+}
+
+.stok {
+    background: #DDF5EF;
+    color: #176F68;
+}
+
+.status.aktif {
+    background: #DDF5E8;
+    color: #248454;
+}
+
+.status.nonaktif {
+    background: #FFE7E3;
+    color: #D65A4D;
+}
+
+/* TOMBOL AKSI */
+.btn-edit {
+    background: #EAE8FF;
+    color: #7168CF;
+    border-radius: 9px;
+}
+
+.btn-nonaktif {
+    background: #FFE7E3;
+    color: #D65A4B;
+    border-radius: 9px;
+}
+
+/* FOOTER */
+footer {
+    color: #405D55;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* RESPONSIVE */
+@media (max-width:700px) {
+    .content {
+        padding: 20px 15px;
+    }
+
+    .topbar > div:first-child {
+        padding: 14px;
+    }
+}.toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn-kembali {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 16px;
+    background: rgba(255,255,255,.85);
+    color: #176F68;
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 900;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.btn-kembali:hover {
+    background: #176F68;
+    color: white;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 700px) {
+    .toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+.sidebar-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: transparent;
+    padding: 0;
+}
+
+.btn-kembali {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.25);
+    color: white;
+    font-size: 13px;
+    font-weight: 900;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.btn-kembali:hover {
+    background: rgba(255,255,255,.28);
+    transform: translateY(-2px);
+}
+
+.sidebar-info {
+    background: rgba(255,255,255,.13);
+    padding: 16px;
+    border-radius: 15px;
+}
+
+.sidebar-info strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.sidebar-info p {
+    font-size: 11px;
+    color: #D6EFEB;
+    line-height: 1.6;
+}
+
+
     </style>
 </head>
 
@@ -1011,10 +1348,20 @@ $totalProduk = mysqli_num_rows($resultProduk);
             </a>
         </nav>
 
-        <div class="sidebar-bottom">
-            <strong>🌱 SembakoKita</strong>
-            <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
-        </div>
+        
+<div class="sidebar-bottom">
+
+    <a href="dashboard.php" class="btn-kembali">
+        ← Kembali ke Dashboard
+    </a>
+
+    <div class="sidebar-info">
+        <strong>🌱 SembakoKita</strong>
+        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
+    </div>
+
+</div>
+
 
     </aside>
 
@@ -1036,10 +1383,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
             </div>
         </header>
 
-        <div class="breadcrumb">
-            <a href="dashboard.php">Dashboard</a>
-            &nbsp; / &nbsp; Kelola Produk
-        </div>
+       
 
         <section class="page-banner">
             <div>
@@ -1195,16 +1539,18 @@ $totalProduk = mysqli_num_rows($resultProduk);
         </section>
 
         <!-- DAFTAR PRODUK -->
-        <section class="toolbar">
-            <div>
-                <h3>Daftar Produk</h3>
-                <p>Seluruh produk yang tersimpan di database.</p>
-            </div>
+<section class="toolbar">
 
-            <span class="total-badge">
-                <?= $totalProduk ?> Produk
-            </span>
-        </section>
+    <div>
+        <h3>Daftar Produk</h3>
+        <p>Seluruh produk yang tersimpan di database.</p>
+    </div>
+
+    <span class="total-badge">
+    <?= $totalProduk ?> Produk
+</span>
+
+</section>
 
         <section class="table-card">
 

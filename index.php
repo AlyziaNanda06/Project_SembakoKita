@@ -1,3 +1,4 @@
+
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -56,9 +57,132 @@ function e($teks) {
     <title>SembakoKita | Belanja Kebutuhan Harian</title>
 
     <link rel="stylesheet" href="css/style.css">
+
+<style>
+/* PERBAIKAN NAVBAR SEMBAKO-KITA */
+
+header.navbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+    padding: 15px 4% !important;
+    background: #FFFFFF !important;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+header.navbar .logo {
+    flex-shrink: 0;
+}
+
+header.navbar .search-form {
+    display: flex;
+    flex: 1;
+    max-width: 350px;
+    min-width: 150px;
+}
+
+header.navbar nav.nav-menu {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex: 0 0 auto;
+    gap: 22px !important;
+}
+
+header.navbar .nav-menu > a {
+    display: inline-flex;
+    align-items: center;
+    color: #243D3B;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+header.navbar .login-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+header.navbar .login-dropdown button.login-link {
+    appearance: none;
+    border: none !important;
+    outline: none;
+    background: transparent !important;
+    color: #243D3B !important;
+    padding: 9px 4px !important;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+header.navbar .login-dropdown .login-dropdown-menu {
+    display: none !important;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 190px;
+    padding: 8px;
+    flex-direction: column;
+    gap: 4px;
+    background: #FFFFFF;
+    border: 1px solid #E8EFEB;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(36,61,59,.14);
+    z-index: 9999;
+}
+
+header.navbar .login-dropdown .login-dropdown-menu.show {
+    display: flex !important;
+}
+
+header.navbar .login-dropdown .login-dropdown-menu a {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 8px;
+    color: #243D3B;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+header.navbar .login-dropdown .login-dropdown-menu a:hover {
+    background: #EAF8F5;
+    color: #359FA0;
+}
+
+header.navbar .nav-menu > a.register-link {
+    padding: 11px 20px;
+    border-radius: 11px;
+    background: #359FA0;
+    color: #FFFFFF !important;
+}
+
+@media (max-width: 900px) {
+    header.navbar {
+        flex-wrap: wrap;
+    }
+
+    header.navbar .search-form {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    header.navbar nav.nav-menu {
+        flex-wrap: wrap;
+        gap: 13px !important;
+    }
+}
+</style>
 </head>
 <body>
-
 
 <!-- NAVBAR -->
 <header class="navbar">
@@ -77,18 +201,18 @@ function e($teks) {
         <button type="submit">Cari</button>
     </form>
 
-<nav class="nav-menu">
-    <a href="index.php">Beranda</a>
-    <a href="produk.php">Produk</a>
-    <a href="keranjang.php">Keranjang</a>
+    <nav class="nav-menu">
+        <a href="index.php">Beranda</a>
+        <a href="produk.php">Produk</a>
+        <a href="keranjang.php">Keranjang</a>
 
-    <?php if (isset($_SESSION['user_id'])): ?>
+        <?php if (isset($_SESSION['user_id'])): ?>
 
-        <a href="riwayat-pesanan.php">Riwayat Pesanan</a>
+            <a href="riwayat-pesanan.php">Riwayat Pesanan</a>
 
-        <span class="user-greeting">
-            Halo, <?= e($_SESSION['user_name'] ?? 'Pengguna') ?>
-        </span>
+            <span class="user-greeting">
+                Halo, <?= e($_SESSION['user_name'] ?? 'Pengguna') ?>
+            </span>
 
             <form action="logout.php" method="POST" class="logout-form">
                 <input
@@ -104,13 +228,37 @@ function e($teks) {
 
         <?php else: ?>
 
-            <a href="login.php" class="login-link">Masuk</a>
-            <a href="register.php" class="register-link">Daftar</a>
+            <!-- DROPDOWN LOGIN -->
+            <div class="login-dropdown">
+                <button
+                    type="button"
+                    class="login-link"
+                    onclick="toggleLoginMenu()"
+                    aria-expanded="false"
+                    aria-controls="loginMenu"
+                >
+                    Masuk <span>▾</span>
+                </button>
+
+                <div class="login-dropdown-menu" id="loginMenu">
+                    <a href="login.php">
+                        👤 Pelanggan
+                    </a>
+
+                    <a href="admin/login.php">
+                        🛡️ Admin
+                    </a>
+                </div>
+            </div>
+
+            <!-- DAFTAR KHUSUS PELANGGAN -->
+            <a href="register.php" class="register-link">
+                Daftar
+            </a>
 
         <?php endif; ?>
     </nav>
 </header>
-
 
 <main>
 
@@ -119,7 +267,8 @@ function e($teks) {
         <div class="hero-content">
             <span class="hero-label">BELANJA LEBIH MUDAH</span>
 
-            <h1>Kebutuhan Harianmu,<br>
+            <h1>
+                Kebutuhan Harianmu,<br>
                 Ada di <span>Sembako-Kita!</span>
             </h1>
 
@@ -149,13 +298,16 @@ function e($teks) {
                 <h2>Kategori Produk</h2>
             </div>
 
-            <a href="produk.php" class="see-all">Lihat semua →</a>
+            <a href="produk.php" class="see-all">
+                Lihat semua →
+            </a>
         </div>
 
         <div class="category-grid">
             <?php if ($resultKategori && mysqli_num_rows($resultKategori) > 0): ?>
 
                 <?php while ($kategori = mysqli_fetch_assoc($resultKategori)): ?>
+
                     <a
                         href="kategori.php?slug=<?= urlencode($kategori['slug']) ?>"
                         class="category-card"
@@ -177,10 +329,13 @@ function e($teks) {
 
                         <h3><?= e($kategori['name']) ?></h3>
                     </a>
+
                 <?php endwhile; ?>
 
             <?php else: ?>
+
                 <p>Kategori belum tersedia.</p>
+
             <?php endif; ?>
         </div>
     </section>
@@ -191,18 +346,22 @@ function e($teks) {
             <div>
                 <p class="eyebrow">PILIHAN UNTUKMU</p>
                 <h2>Produk Terbaru</h2>
+
                 <p class="section-description">
                     Temukan kebutuhan favoritmu di sini.
                 </p>
             </div>
 
-            <a href="produk.php" class="see-all">Lihat semua →</a>
+            <a href="produk.php" class="see-all">
+                Lihat semua →
+            </a>
         </div>
 
         <div class="product-grid">
             <?php if ($resultProduk && mysqli_num_rows($resultProduk) > 0): ?>
 
                 <?php while ($produk = mysqli_fetch_assoc($resultProduk)): ?>
+
                     <?php
                     $punyaDiskon = $produk['discount_price'] !== null
                         && (float)$produk['discount_price'] > 0
@@ -214,9 +373,11 @@ function e($teks) {
 
                     $persenDiskon = $punyaDiskon
                         ? round(
-                            (1 - ((float)$produk['discount_price'] /
-                            (float)$produk['price'])) * 100
-                          )
+                            (1 - (
+                                (float)$produk['discount_price'] /
+                                (float)$produk['price']
+                            )) * 100
+                        )
                         : 0;
                     ?>
 
@@ -285,7 +446,9 @@ function e($teks) {
                 <?php endwhile; ?>
 
             <?php else: ?>
+
                 <p>Belum ada produk aktif yang dapat ditampilkan.</p>
+
             <?php endif; ?>
         </div>
     </section>
@@ -354,6 +517,39 @@ function e($teks) {
 </footer>
 
 <script src="js/script.js"></script>
+
+<!-- SCRIPT DROPDOWN LOGIN -->
+<script>
+function toggleLoginMenu() {
+    const menu = document.getElementById("loginMenu");
+    const button = document.querySelector(".login-dropdown .login-link");
+
+    if (!menu) return;
+
+    menu.classList.toggle("show");
+
+    if (button) {
+        button.setAttribute(
+            "aria-expanded",
+            menu.classList.contains("show") ? "true" : "false"
+        );
+    }
+}
+
+document.addEventListener("click", function(event) {
+    const dropdown = document.querySelector(".login-dropdown");
+    const menu = document.getElementById("loginMenu");
+    const button = document.querySelector(".login-dropdown .login-link");
+
+    if (dropdown && menu && !dropdown.contains(event.target)) {
+        menu.classList.remove("show");
+
+        if (button) {
+            button.setAttribute("aria-expanded", "false");
+        }
+    }
+});
+</script>
 
 </body>
 </html>
