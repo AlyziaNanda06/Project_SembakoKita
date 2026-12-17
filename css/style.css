@@ -2035,3 +2035,726 @@ button, input, select {
         padding: 9px 13px;
     }
 }
+
+
+
+/* =====================================================
+   SEMBAKOKITA - DESAIN BERANDA PELANGGAN
+   Ditambahkan dengan prefix .sk- agar tidak mengganggu
+   halaman admin, katalog, dan detail produk yang lain.
+===================================================== */
+
+.sk-home {
+    background: #f5f8fb;
+    color: #173b59;
+    font-family: 'Nunito Sans', 'Segoe UI', sans-serif;
+}
+
+.sk-home a { text-decoration: none; }
+
+.sk-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #a9d5f7;
+    box-shadow: 0 2px 10px rgba(20, 70, 110, .08);
+}
+
+.sk-header-main { background: #a9d5f7; }
+.sk-header-inner {
+    width: min(1280px, 94%);
+    min-height: 82px;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+}
+
+.sk-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #073b60;
+    flex-shrink: 0;
+}
+.sk-brand-icon {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    border: 2px solid #0878b9;
+    border-radius: 50%;
+    background: #d9efff;
+    font-size: 25px;
+}
+.sk-brand-name { font-size: 20px; font-weight: 900; line-height: 1.05; }
+.sk-brand-name > span, .sk-footer-brand span { color: #087fc0; }
+.sk-brand-name small { display: block; margin-top: 5px; color: #42677e; font-size: 9px; font-weight: 700; }
+
+.sk-search {
+    display: flex; flex: 1; max-width: 560px;
+    min-width: 180px; overflow: hidden;
+    background: #fff; border-radius: 30px;
+    box-shadow: 0 3px 12px rgba(15, 75, 120, .08);
+}
+.sk-search input {
+    width: 100%; min-width: 0; padding: 14px 22px;
+    border: 0; outline: 0; background: transparent;
+    color: #183e5b; font: inherit; font-size: 14px;
+}
+.sk-search button {
+    width: 58px; flex-shrink: 0; border: 0;
+    background: linear-gradient(135deg, #0878bd, #08a9d8);
+    color: white; font-size: 27px; cursor: pointer;
+}
+.sk-header-actions { display: flex; align-items: center; gap: 14px; }
+.sk-icon-link, .sk-account-link {
+    color: #073b60; font-size: 13px; font-weight: 800; white-space: nowrap;
+}
+.sk-icon-link { font-size: 20px; }
+.sk-icon-link span { font-size: 11px; }
+.sk-user-greeting { color: #073b60; font-size: 12px; font-weight: 800; }
+.sk-logout-form button {
+    border: 0; border-radius: 20px; padding: 9px 14px;
+    background: #087dbb; color: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.sk-login-wrap { position: relative; }
+.sk-login-button {
+    border: 0; border-radius: 24px; padding: 12px 18px;
+    background: linear-gradient(120deg, #0878bd, #08a9d8);
+    color: #fff; font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; white-space: nowrap;
+}
+.sk-login-menu {
+    display: none; position: absolute; top: calc(100% + 9px); right: 0;
+    width: 220px; padding: 8px; flex-direction: column; gap: 3px;
+    background: #fff; border: 1px solid #dceaf3; border-radius: 13px;
+    box-shadow: 0 10px 28px rgba(10, 50, 80, .16);
+}
+.sk-login-menu.show { display: flex; }
+.sk-login-menu a { padding: 11px 12px; border-radius: 8px; color: #173b59; font-size: 12px; font-weight: 800; }
+.sk-login-menu a:hover { background: #eaf6ff; }
+
+.sk-nav { background: #a9d5f7; border-top: 1px solid rgba(255,255,255,.28); }
+.sk-nav-inner {
+    width: min(1280px, 94%); min-height: 48px; margin: auto;
+    display: flex; align-items: center; gap: 32px;
+}
+.sk-nav-inner a { color: #073b60; font-size: 14px; font-weight: 900; }
+.sk-nav-inner a:hover, .sk-nav-inner a.active { color: #006ca9; }
+
+.sk-hero-wrap { width: min(1240px, 94%); margin: 26px auto 0; }
+.sk-hero {
+    min-height: 340px; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 30px;
+    padding: 42px 6%; border-radius: 20px;
+    background: linear-gradient(110deg, #e9f5fc 0%, #d9efff 48%, #075078 48%, #073b60 100%);
+    box-shadow: 0 5px 18px rgba(17, 64, 95, .12);
+}
+.sk-hero-copy { position: relative; z-index: 2; max-width: 590px; }
+.sk-hero-label {
+    display: inline-block; padding: 7px 13px; margin-bottom: 15px;
+    border-radius: 20px; background: #fff; color: #0879b7;
+    font-size: 10px; font-weight: 900; letter-spacing: 1px;
+}
+.sk-hero h1 { margin: 0 0 13px; color: #123c59; font-size: clamp(29px, 4vw, 43px); line-height: 1.16; font-weight: 900; }
+.sk-hero h1 span { color: #0784c4; }
+.sk-hero p { max-width: 450px; margin-bottom: 20px; color: #4b6d82; font-size: 14px; }
+.sk-primary-button {
+    display: inline-flex; align-items: center; gap: 18px;
+    padding: 12px 20px; border-radius: 24px;
+    background: linear-gradient(120deg, #0878bd, #08a9d8);
+    color: #fff; font-size: 13px; font-weight: 900;
+    box-shadow: 0 6px 15px rgba(0, 112, 175, .2);
+}
+.sk-primary-button:hover { transform: translateY(-2px); }
+.sk-hero-points { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; color: #42677e; font-size: 11px; font-weight: 800; }
+.sk-hero-art { position: relative; flex: 0 0 280px; height: 260px; display: grid; place-items: center; }
+.sk-hero-shape { position: absolute; width: 230px; height: 230px; border-radius: 50%; background: rgba(255,255,255,.2); }
+.sk-hero-basket { position: relative; z-index: 1; font-size: 125px; filter: drop-shadow(0 12px 8px rgba(0,0,0,.15)); }
+.sk-float { position: absolute; z-index: 2; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; background: #fff; font-size: 27px; box-shadow: 0 7px 18px rgba(0,0,0,.12); }
+.sk-float-one { top: 10px; left: 8px; } .sk-float-two { top: 12px; right: 8px; }
+.sk-float-three { bottom: 12px; left: 8px; } .sk-float-four { bottom: 8px; right: 12px; }
+
+.sk-section { width: min(1180px, 92%); margin: 48px auto 0; }
+.sk-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 21px; }
+.sk-eyebrow { color: #0782bd; font-size: 10px; font-weight: 900; letter-spacing: 1.4px; }
+.sk-section-heading h2 { margin-top: 4px; color: #123c59; font-size: 27px; font-weight: 900; }
+.sk-section-heading p { margin-top: 3px; color: #718899; font-size: 12px; }
+.sk-see-all { color: #087db8; font-size: 12px; font-weight: 900; white-space: nowrap; }
+
+
+/* ===============================
+   KATEGORI PRODUK - PREMIUM
+================================ */
+.sk-category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.sk-category-card {
+    min-width: 0;
+    overflow: hidden;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+    background: #fff;
+    border: 1px solid #e8eef3;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(15, 60, 90, .05);
+    transition: all .25s ease;
+}
+
+.sk-category-card:hover {
+    transform: translateY(-6px);
+    border-color: #9bd5f2;
+    box-shadow: 0 12px 25px rgba(15, 90, 130, .12);
+}
+
+.sk-category-image {
+    width: 100%;
+    height: 145px;
+    overflow: hidden;
+    border-radius: 15px;
+    background: #f0f7fb;
+}
+
+.sk-category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .35s ease;
+}
+
+.sk-category-card:hover .sk-category-image img {
+    transform: scale(1.06);
+}
+
+.sk-image-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+}
+
+.sk-category-card h3 {
+    color: #213e55;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.sk-category-arrow {
+    display: none;
+}
+
+.sk-empty-message {
+    grid-column: 1 / -1;
+    padding: 25px;
+    color: #718899;
+    text-align: center;
+}
+
+/* ===============================
+   PRODUK TERBARU - PREMIUM
+================================ */
+.sk-products-section {
+    margin-top: 65px;
+}
+
+.sk-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.sk-product-card {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #e7edf2;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(20, 60, 90, .06);
+    transition: all .25s ease;
+}
+
+.sk-product-card:hover {
+    transform: translateY(-6px);
+    border-color: #b6dff3;
+    box-shadow: 0 13px 28px rgba(20, 60, 90, .13);
+}
+
+.sk-product-image {
+    position: relative;
+    height: 215px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: linear-gradient(145deg, #f7fbfd, #edf6fb);
+}
+
+.sk-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 15px;
+    transition: transform .3s ease;
+}
+
+.sk-product-card:hover .sk-product-image img {
+    transform: scale(1.07);
+}
+
+.sk-product-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 58px;
+}
+
+.sk-discount-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #e34e42;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.sk-product-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+}
+
+.sk-product-category {
+    color: #0784bd;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+
+.sk-product-info h3 {
+    min-height: 44px;
+    margin: 7px 0 10px;
+    color: #233e54;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 800;
+}
+
+.sk-product-info h3 a:hover {
+    color: #0784c4;
+}
+
+.sk-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.sk-price-row strong {
+    color: #087bb5;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.sk-price-row del {
+    color: #8999a4;
+    font-size: 11px;
+}
+
+.sk-stock-available,
+.sk-stock-empty {
+    margin: 11px 0 14px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sk-stock-available {
+    color: #27845b;
+}
+
+.sk-stock-empty {
+    color: #c34c42;
+}
+
+.sk-product-button {
+    width: 100%;
+    margin-top: auto;
+    padding: 11px 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 11px;
+    background: #e8f5fc;
+    color: #087ab5;
+    font-size: 12px;
+    font-weight: 900;
+    transition: all .2s ease;
+}
+
+.sk-product-button:hover {
+    background: #087dbb;
+    color: #fff;
+}
+
+/* ===============================
+   KEUNGGULAN TOKO
+================================ */
+.sk-benefits {
+    width: min(1180px, 92%);
+    margin: 65px auto;
+    padding: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+    background: linear-gradient(120deg, #e9f6fd, #dceffc);
+    border: 1px solid #d8ebf7;
+    border-radius: 22px;
+}
+
+.sk-benefit {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.sk-benefit > span {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: #fff;
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(15, 60, 90, .06);
+}
+
+.sk-benefit h3 {
+    color: #123c59;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.sk-benefit p {
+    color: #647f91;
+    font-size: 11px;
+}
+
+/* ===============================
+   FOOTER
+================================ */
+.sk-footer {
+    padding: 42px 4% 18px;
+    background: #a9d5f7;
+    color: #173b59;
+}
+
+.sk-footer-content {
+    width: min(1180px, 100%);
+    margin: auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 35px;
+}
+
+.sk-footer-brand {
+    color: #073b60;
+    font-size: 23px;
+    font-weight: 900;
+}
+
+.sk-footer-content h3 {
+    margin-bottom: 12px;
+    color: #073b60;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.sk-footer-content p,
+.sk-footer-content > div > a:not(.sk-footer-brand) {
+    display: block;
+    margin-top: 8px;
+    color: #365f7a;
+    font-size: 12px;
+}
+
+.sk-footer-about p {
+    max-width: 300px;
+}
+
+.sk-footer-bottom {
+    width: min(1180px, 100%);
+    margin: 27px auto 0;
+    padding-top: 14px;
+    border-top: 1px solid rgba(7,59,96,.16);
+    color: #42677e;
+    text-align: center;
+    font-size: 11px;
+}
+
+/* ===============================
+   RESPONSIVE TABLET
+================================ */
+@media (max-width: 1000px) {
+    .sk-category-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sk-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sk-header-inner {
+        gap: 14px;
+    }
+
+    .sk-brand-name {
+        font-size: 18px;
+    }
+}
+
+/* ===============================
+   RESPONSIVE HP
+================================ */
+@media (max-width: 720px) {
+    .sk-header-inner {
+        padding: 12px 0;
+        flex-wrap: wrap;
+    }
+
+    .sk-search {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .sk-header-actions {
+        margin-left: auto;
+    }
+
+    .sk-nav-inner {
+        gap: 20px;
+        overflow-x: auto;
+        min-height: 43px;
+    }
+
+    .sk-nav-inner a {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .sk-hero {
+        min-height: 300px;
+        padding: 28px 25px;
+        background: linear-gradient(115deg, #e9f5fc, #d9efff 68%, #075078 68%);
+    }
+
+    .sk-hero-art {
+        flex-basis: 170px;
+        height: 190px;
+    }
+
+    .sk-hero-shape {
+        width: 160px;
+        height: 160px;
+    }
+
+    .sk-hero-basket {
+        font-size: 85px;
+    }
+
+    .sk-float {
+        width: 42px;
+        height: 42px;
+        font-size: 21px;
+    }
+
+    .sk-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .sk-category-image {
+        height: 115px;
+    }
+
+    .sk-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .sk-product-image {
+        height: 155px;
+    }
+
+    .sk-product-info {
+        padding: 12px;
+    }
+
+    .sk-product-info h3 {
+        font-size: 12px;
+    }
+
+    .sk-price-row strong {
+        font-size: 15px;
+    }
+
+    .sk-benefits {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .sk-footer-content {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+@media (max-width: 480px) {
+    .sk-brand-icon { width: 39px; height: 39px; font-size: 20px; }
+    .sk-brand-name { font-size: 16px; }
+    .sk-brand-name small { font-size: 8px; }
+    .sk-icon-link span { display: none; }
+    .sk-login-button { padding: 9px 11px; font-size: 11px; }
+    .sk-header-actions { gap: 9px; }
+    .sk-hero { padding: 25px 20px; }
+    .sk-hero-art { display: none; }
+    .sk-hero h1 { font-size: 29px; }
+    .sk-hero p { font-size: 12px; }
+    .sk-section { margin-top: 38px; }
+    .sk-section-heading { align-items: flex-start; }
+    .sk-section-heading h2 { font-size: 22px; }
+    .sk-section-heading p { max-width: 230px; }
+    .sk-see-all { font-size: 10px; }
+    .sk-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sk-category-image { height: 105px; }
+    .sk-product-info { padding: 10px; }
+    .sk-product-info h3 { font-size: 12px; }
+    .sk-price-row strong { font-size: 14px; }
+    .sk-footer-content { grid-template-columns: 1fr 1fr; gap: 24px 15px; }
+    .sk-footer-about { grid-column: 1 / -1; }
+}
+
+/* =========================================
+   FIX HEADER SEMBAKOKITA - SEJAJAR
+========================================= */
+
+/* Baris utama header */
+.sk-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+}
+
+/* Area keranjang, sapaan, pesanan, dan keluar */
+.sk-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+/* Keranjang */
+.sk-header-actions .sk-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 13px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Ukuran ikon keranjang */
+.sk-header-actions .sk-icon-link span {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Sapaan pengguna dan pesanan */
+.sk-user-greeting,
+.sk-account-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* Form keluar */
+.sk-logout-form {
+    display: flex;
+    align-items: center;
+    margin: 0;
+}
+
+/* Tombol keluar */
+.sk-logout-form button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 17px;
+    line-height: 1;
+}
+
+/* Menu navigasi */
+.sk-nav-inner {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    gap: 32px;
+}
+
+.sk-nav-inner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 50px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Jarak dan posisi tetap rapi di HP */
+@media (max-width: 720px) {
+    .sk-header-actions {
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .sk-nav-inner {
+        align-items: center;
+    }
+}
+
+/* Ukuran ikon keranjang agar proporsional */
+.sk-header-actions .sk-icon-link {
+    font-size: 19px;
+    gap: 7px;
+}
+
+.sk-header-actions .sk-icon-link span {
+    font-size: 12px;
+    font-weight: 800;
+}

@@ -518,6 +518,145 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 font-size: 27px;
             }
         }
+
+/* =========================================
+   SEMBAKOKITA REGISTER - BLUE PREMIUM THEME
+========================================= */
+
+body {
+    background: #f1f7fb;
+    color: #173b59;
+}
+
+/* Kartu utama */
+.register-wrapper {
+    box-shadow: 0 18px 55px rgba(24, 91, 135, .12);
+}
+
+/* Panel branding kiri */
+.register-visual {
+    background: linear-gradient(145deg, #159bd0, #0875b5);
+    color: #fff;
+}
+
+.register-visual::before {
+    background: rgba(255, 255, 255, .10);
+}
+
+.register-visual::after {
+    background: rgba(255, 255, 255, .08);
+}
+
+.brand-subtitle,
+.visual-footer {
+    color: #dcefff;
+}
+
+.visual-content p {
+    color: #e5f5ff;
+}
+
+.visual-badge {
+    background: rgba(255, 255, 255, .18);
+}
+
+/* Keranjang ilustrasi tetap kuning */
+.basket {
+    border-color: #f8d99a;
+    background: #fff0c5;
+}
+
+.basket::before {
+    border-color: #f8d99a;
+}
+
+/* Panel formulir */
+.register-form-side {
+    background: #fff;
+}
+
+.small-title {
+    color: #0787bd;
+}
+
+.form-heading h2 {
+    color: #173b59;
+}
+
+.form-heading p {
+    color: #7d91a0;
+}
+
+/* Label formulir */
+.form-group label {
+    color: #31536b;
+}
+
+/* Ikon input */
+.input-icon {
+    color: #0787bd;
+}
+
+/* Kotak input */
+.form-group input {
+    border-color: #dce8ef;
+    background: #fbfdff;
+    color: #173b59;
+}
+
+.form-group input:focus {
+    border-color: #0787bd;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(7, 135, 189, .10);
+}
+
+/* Tombol lihat password */
+.toggle-password {
+    color: #66869a;
+}
+
+.toggle-password:hover {
+    color: #0787bd;
+}
+
+/* Petunjuk password */
+.password-note {
+    color: #91a1ad;
+}
+
+/* Tombol daftar */
+.btn-register {
+    background: linear-gradient(120deg, #0878bd, #08a9d8);
+    box-shadow: 0 7px 15px rgba(7, 135, 189, .20);
+}
+
+.btn-register:hover {
+    background: #076da8;
+    box-shadow: 0 10px 20px rgba(7, 135, 189, .25);
+}
+
+/* Link login */
+.login-link a {
+    color: #0787bd;
+}
+
+/* Tombol kembali */
+.back-link {
+    background: #eaf5fb;
+    color: #087dbb;
+}
+
+.back-link:hover {
+    background: #dceefa;
+}
+
+/* Pesan error tetap merah */
+.message.error {
+    background: #fff0f0;
+    color: #b42318;
+    border-color: #f8d4d4;
+}
+
     </style>
 </head>
 

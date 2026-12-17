@@ -240,199 +240,100 @@ foreach ($produkKeranjang as $produk) {
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        .cart-container {
-            max-width: 1050px;
-            margin: 35px auto;
-            padding: 20px;
-        }
-
-        .cart-container h1 {
-            color: #187D79;
-            margin-bottom: 25px;
-        }
-
-        .cart-card {
-            background: #fff;
-            padding: 22px;
-            margin-bottom: 20px;
-            border-radius: 12px;
-            box-shadow: 0 3px 14px #00000008;
-        }
-
-        .cart-table-wrapper {
-            overflow-x: auto;
-        }
-
-        .cart-table-wrapper table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 650px;
-        }
-
-        .cart-table-wrapper th,
-        .cart-table-wrapper td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #eee;
-            text-align: left;
-            vertical-align: middle;
-        }
-
-        .cart-table-wrapper th {
-            background: #eaf7f5;
-            color: #187D79;
-        }
-
-        .cart-quantity-input {
-            width: 75px;
-            padding: 9px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 15px;
-        }
-
-        .cart-action-form {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin: 3px;
-        }
-
-        .cart-button {
-            padding: 9px 12px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .cart-update {
-            background: #359FA0;
-            color: white;
-        }
-
-        .cart-delete {
-            background: #FF8C52;
-            color: white;
-        }
-
-        .cart-button:hover {
-            opacity: .85;
-        }
-
-        .cart-message {
-            padding: 13px;
-            margin-bottom: 18px;
-            background: #e6f5f4;
-            color: #187D79;
-            border-radius: 8px;
-        }
-
-        .cart-total {
-            display: flex;
-            justify-content: space-between;
-            gap: 15px;
-            margin-top: 20px;
-            padding-top: 18px;
-            border-top: 1px solid #eee;
-            color: #187D79;
-            font-size: 21px;
-            font-weight: bold;
-        }
-
-        .cart-actions-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 22px;
-        }
-
-        .cart-link {
-            display: inline-block;
-            padding: 11px 16px;
-            border-radius: 7px;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .cart-back {
-            background: #eee;
-            color: #444;
-        }
-
-        .cart-checkout {
-            background: #359FA0;
-            color: white;
-        }
-
-        .cart-checkout:hover {
-            background: #187D79;
-        }
-
-        .cart-empty {
-            text-align: center;
-            padding: 45px 15px;
-        }
-
-        .cart-empty p {
-            color: #666;
-        }
-
-        .cart-empty a {
-            display: inline-block;
-            margin-top: 15px;
-        }
-
-        @media (max-width: 600px) {
-            .cart-container {
-                padding: 12px;
-            }
-
-            .cart-total {
-                font-size: 18px;
-            }
-
-            .cart-actions-footer {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .cart-actions-footer a {
-                text-align: center;
-            }
+        .sk-cart-page { min-height:100vh; background:#f5f9fc; color:#173b59; }
+        .cart-container { width:min(1180px,92%); margin:38px auto 72px; padding:0; }
+        .cart-page-heading { margin-bottom:22px; }
+        .cart-eyebrow { color:#0784bd; font-size:10px; font-weight:900; letter-spacing:1.3px; }
+        .cart-container h1 { margin:6px 0 0; color:#123c59; font-size:clamp(26px,3vw,34px); font-weight:900; }
+        .cart-intro { margin-top:7px; color:#718899; font-size:13px; }
+        .cart-message { padding:14px 17px; margin-bottom:18px; border:1px solid #bce5d0; border-radius:13px; background:#effaf4; color:#24734e; font-size:13px; font-weight:700; }
+        .cart-card { padding:24px; border:1px solid #e3edf4; border-radius:20px; background:#fff; box-shadow:0 8px 26px rgba(19,65,96,.06); }
+        .cart-table-wrapper { overflow-x:auto; }
+        .cart-table-wrapper table { width:100%; border-collapse:separate; border-spacing:0; min-width:700px; }
+        .cart-table-wrapper th { padding:15px 13px; background:#eaf5fc; color:#174b6b; font-size:12px; font-weight:900; text-align:left; }
+        .cart-table-wrapper th:first-child { border-radius:11px 0 0 11px; }
+        .cart-table-wrapper th:last-child { border-radius:0 11px 11px 0; }
+        .cart-table-wrapper td { padding:17px 13px; border-bottom:1px solid #edf2f6; color:#34566d; font-size:13px; vertical-align:middle; }
+        .cart-table-wrapper td strong { color:#173b59; }
+        .cart-table-wrapper small { color:#8999a4; }
+        .cart-quantity-input { width:76px; padding:10px; border:1px solid #d8e6ef; border-radius:9px; color:#173b59; font:inherit; font-size:13px; }
+        .cart-action-form { display:inline-flex; align-items:center; gap:7px; margin:2px; }
+        .cart-button { padding:10px 13px; border:0; border-radius:9px; cursor:pointer; font-size:11px; font-weight:900; transition:.18s ease; }
+        .cart-button:hover { transform:translateY(-1px); filter:brightness(.96); }
+        .cart-update { background:#e7f4fc; color:#087bb5; }
+        .cart-delete { background:#fff0ed; color:#c44d42; }
+        .cart-total { display:flex; justify-content:space-between; align-items:center; gap:15px; margin-top:22px; padding-top:20px; border-top:1px solid #e9f0f5; color:#173b59; font-size:17px; font-weight:900; }
+        .cart-total span:last-child { color:#087dbb; font-size:23px; }
+        .cart-actions-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:24px; }
+        .cart-link { display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:11px 18px; border-radius:11px; text-decoration:none; font-size:12px; font-weight:900; transition:.2s ease; }
+        .cart-link:hover { transform:translateY(-2px); }
+        .cart-back { background:#edf5fa; color:#315a73; }
+        .cart-checkout { background:linear-gradient(120deg,#0878bd,#08a9d8); color:#fff; box-shadow:0 6px 16px rgba(8,137,189,.16); }
+        .cart-empty { padding:55px 20px; text-align:center; }
+        .cart-empty-icon { width:76px; height:76px; display:grid; place-items:center; margin:0 auto 15px; border-radius:22px; background:#eaf5fc; font-size:36px; }
+        .cart-empty h2 { color:#123c59; font-size:21px; }
+        .cart-empty p { margin-top:8px; color:#718899; font-size:13px; }
+        .cart-empty a { margin-top:20px; }
+        .sk-cart-footer { margin-top:65px; }
+        @media(max-width:700px) {
+            .cart-container { width:94%; margin:25px auto 48px; }
+            .cart-card { padding:14px; border-radius:15px; }
+            .cart-total { font-size:15px; }
+            .cart-total span:last-child { font-size:19px; }
+            .cart-actions-footer { flex-direction:column; align-items:stretch; }
+            .cart-actions-footer a { width:100%; box-sizing:border-box; text-align:center; }
         }
     </style>
 </head>
 
-<body>
+<body class="sk-home sk-cart-page">
 
-<header class="navbar">
-    <a href="index.php" class="logo">
-        <span class="logo-icon">S</span>
-        Sembako<span>-Kita</span>
-    </a>
-
-    <nav class="nav-menu">
-        <a href="index.php">Beranda</a>
-        <a href="produk.php">Produk</a>
-        <a href="keranjang.php">Keranjang</a>
-
-        <?php if (isset($_SESSION['user_id'])): ?>
-            <span class="login-link">
-                Halo, <?= e($_SESSION['user_name'] ?? 'Pelanggan') ?>
-            </span>
-            <a href="logout.php" class="login-link">Keluar</a>
-        <?php else: ?>
-            <a href="login.php" class="login-link">Masuk</a>
-        <?php endif; ?>
+<header class="sk-header">
+    <div class="sk-header-main">
+        <div class="sk-header-inner">
+            <a href="index.php" class="sk-brand" aria-label="SembakoKita Beranda">
+                <span class="sk-brand-icon">🛒</span>
+                <span class="sk-brand-name">Sembako<span>Kita</span><small>Belanja mudah, kebutuhan lengkap</small></span>
+            </a>
+            <form action="produk.php" method="GET" class="sk-search">
+                <input type="search" name="cari" placeholder="Cari beras, minyak, kebutuhan rumah..." aria-label="Cari produk">
+                <button type="submit" aria-label="Cari">⌕</button>
+            </form>
+            <div class="sk-header-actions">
+                <a href="keranjang.php" class="sk-icon-link">🛒 <span>Keranjang</span></a>
+                <?php if (isset($_SESSION['admin_id'])): ?>
+                    <span class="sk-user-greeting">Halo, Administrator</span>
+                <?php elseif (isset($_SESSION['user_id'])): ?>
+                    <span class="sk-user-greeting">Halo, <?= e($_SESSION['user_name'] ?? 'Pelanggan') ?></span>
+                    <a href="riwayat-pesanan.php" class="sk-account-link">Pesanan</a>
+                    <form action="logout.php" method="POST" class="sk-logout-form">
+                        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                        <button type="submit">Keluar</button>
+                    </form>
+                <?php else: ?>
+                    <a href="login.php" class="sk-account-link">Masuk</a>
+                    <a href="register.php" class="sk-account-link">Daftar</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <nav class="sk-nav">
+        <div class="sk-nav-inner">
+            <a href="index.php">⌂ Beranda</a>
+            <a href="produk.php">▣ Produk</a>
+            <a href="produk.php#kategori">▦ Kategori</a>
+            <a href="index.php#keunggulan">✦ Tentang Kami</a>
+        </div>
     </nav>
 </header>
 
 <main class="cart-container">
 
-    <h1>Keranjang Belanja</h1>
+    <div class="cart-page-heading">
+        <span class="cart-eyebrow">BELANJA LEBIH PRAKTIS</span>
+        <h1>Keranjang Belanja</h1>
+        <p class="cart-intro">Periksa kembali produk pilihanmu sebelum melanjutkan ke checkout.</p>
+    </div>
 
     <?php if ($pesan !== ''): ?>
         <div class="cart-message">
@@ -591,6 +492,7 @@ foreach ($produkKeranjang as $produk) {
     <?php else: ?>
 
         <section class="cart-card cart-empty">
+            <div class="cart-empty-icon">🛒</div>
             <h2>Keranjang Kamu Masih Kosong</h2>
 
             <p>
@@ -606,10 +508,27 @@ foreach ($produkKeranjang as $produk) {
 
 </main>
 
-<footer class="footer">
-    <div class="footer-bottom">
-        &copy; <?= date('Y') ?> Sembako-Kita. Semua hak dilindungi.
+<footer class="sk-footer sk-cart-footer">
+    <div class="sk-footer-content">
+        <div class="sk-footer-about">
+            <a href="index.php" class="sk-footer-brand">🛒 Sembako<span>Kita</span></a>
+            <p>Teman belanja kebutuhan harian untuk rumah tangga Indonesia.</p>
+        </div>
+        <div>
+            <h3>Navigasi</h3>
+            <a href="index.php">Beranda</a>
+            <a href="produk.php">Produk</a>
+            <a href="keranjang.php">Keranjang</a>
+            <a href="riwayat-pesanan.php">Riwayat Pesanan</a>
+        </div>
+        <div>
+            <h3>Akun &amp; Bantuan</h3>
+            <a href="login.php">Masuk Pelanggan</a>
+            <a href="register.php">Daftar Akun</a>
+            <a href="admin/login.php">Masuk Admin</a>
+        </div>
     </div>
+    <div class="sk-footer-bottom">&copy; <?= date('Y') ?> SembakoKita. Semua hak dilindungi.</div>
 </footer>
 
 </body>

@@ -503,6 +503,125 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 font-size: 27px;
             }
         }
+
+/* =====================================
+   SEMBAKOKITA LOGIN - BLUE PREMIUM THEME
+===================================== */
+
+body {
+    font-family: 'Nunito Sans', 'Segoe UI', Arial, sans-serif;
+    background: #f1f7fb;
+    color: #173b59;
+}
+
+.login-wrapper {
+    box-shadow: 0 18px 55px rgba(24, 91, 135, .12);
+}
+
+/* Panel kiri */
+.login-visual {
+    background: linear-gradient(145deg, #159bd0, #0875b5);
+    color: #fff;
+}
+
+.login-visual::before {
+    background: rgba(255, 255, 255, .10);
+}
+
+.login-visual::after {
+    background: rgba(255, 255, 255, .08);
+}
+
+.brand-subtitle {
+    color: #dcefff;
+}
+
+.visual-badge {
+    background: rgba(255, 255, 255, .18);
+}
+
+.visual-content p {
+    color: #e5f5ff;
+}
+
+.visual-footer {
+    color: #dcefff;
+}
+
+/* Panel kanan */
+.form-heading h2 {
+    color: #173b59;
+}
+
+.small-title {
+    color: #0787bd;
+}
+
+.form-heading p {
+    color: #7d91a0;
+}
+
+/* Label dan input */
+.form-group label {
+    color: #31536b;
+}
+
+.input-icon {
+    color: #0787bd;
+}
+
+.form-group input {
+    border-color: #dce8ef;
+    background: #fbfdff;
+    color: #173b59;
+}
+
+.form-group input:focus {
+    border-color: #0787bd;
+    box-shadow: 0 0 0 4px rgba(7, 135, 189, .10);
+}
+
+.toggle-password {
+    color: #66869a;
+}
+
+.toggle-password:hover {
+    color: #0787bd;
+}
+
+/* Tombol login */
+.btn-login {
+    background: linear-gradient(120deg, #0878bd, #08a9d8);
+    box-shadow: 0 7px 15px rgba(7, 135, 189, .20);
+}
+
+.btn-login:hover {
+    background: #076da8;
+    box-shadow: 0 10px 20px rgba(7, 135, 189, .25);
+}
+
+/* Link daftar */
+.register-link a {
+    color: #0787bd;
+}
+
+/* Tombol kembali */
+.back-link {
+    background: #eaf5fb;
+    color: #087dbb;
+}
+
+.back-link:hover {
+    background: #dceefa;
+}
+
+/* Pesan sukses */
+.success {
+    background: #eaf8ef;
+    color: #187443;
+    border-color: #c9ecd5;
+}
+
     </style>
 </head>
 
