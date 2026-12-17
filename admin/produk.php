@@ -1291,6 +1291,231 @@ footer {
 }
 
 
+/* ==========================================
+   SIDEBAR FINAL - SAMA PERSIS DENGAN DASHBOARD
+========================================== */
+
+.sidebar {
+    background: linear-gradient(
+        160deg,
+        #176F68 0%,
+        #12564F 65%,
+        #104B45 100%
+    ) !important;
+
+    width: 255px !important;
+    min-width: 255px !important;
+    flex: 0 0 255px !important;
+    min-height: 100vh;
+    padding: 28px 17px !important;
+
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+
+    box-shadow: 7px 0 25px rgba(15, 65, 57, .13);
+}
+
+/* LOGO DAN NAMA TOKO */
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px;
+    margin-bottom: 38px;
+}
+
+.brand-logo {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #FFF0C5;
+    border-radius: 16px;
+
+    font-size: 25px;
+
+    box-shadow: 0 5px 13px rgba(0,0,0,.12);
+}
+
+.brand-info h2 {
+    color: white;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.3;
+}
+
+.brand-info span {
+    display: inline-block;
+    margin-top: 3px;
+    color: #C5E9DF;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+/* JUDUL MENU */
+
+.menu-title {
+    color: #BDE6DC;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    padding: 0 13px;
+    margin-bottom: 13px;
+}
+
+/* DAFTAR MENU */
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.sidebar-menu a {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    padding: 13px 14px;
+
+    border-radius: 12px;
+    color: #E2F4EF;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: .25s ease;
+}
+
+/* MENU AKTIF DAN HOVER */
+
+.sidebar-menu a:hover,
+.sidebar-menu a.active {
+    background: rgba(255,255,255,.19);
+    color: #FFFFFF;
+    transform: translateX(4px);
+}
+
+/* BAGIAN BAWAH SIDEBAR */
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 12px 8px 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    background: transparent;
+}
+
+.btn-kembali {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 12px;
+
+    border-radius: 11px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.25);
+
+    color: white;
+    font-size: 13px;
+    font-weight: 900;
+    text-decoration: none;
+
+    transition: .2s;
+}
+
+.btn-kembali:hover {
+    background: rgba(255,255,255,.28);
+    transform: translateY(-2px);
+}
+
+/* INFORMASI TOKO */
+
+.sidebar-info {
+    background: rgba(255,255,255,.13);
+    padding: 16px;
+    border-radius: 15px;
+}
+
+.sidebar-info strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 5px;
+    color: white;
+}
+
+.sidebar-info p {
+    font-size: 11px;
+    color: #D6EFEB;
+    line-height: 1.6;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+    .layout {
+        flex-direction: column !important;
+    }
+
+    .sidebar {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: auto;
+        flex: none !important;
+    }
+
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .sidebar-menu a {
+        justify-content: center;
+        text-align: center;
+        white-space: normal;
+        padding: 11px 4px;
+        font-size: 11px;
+    }
+
+    .sidebar-menu a:hover,
+    .sidebar-menu a.active {
+        transform: none;
+    }
+}
+/* MEMPERBAIKI POSISI SIDEBAR DAN KONTEN */
+body .layout {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch;
+    min-height: 100vh;
+    width: 100%;
+}
+
+body .layout > .sidebar {
+    flex: 0 0 255px !important;
+    width: 255px !important;
+}
+
+body .layout > .content {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+}
+
     </style>
 </head>
 
@@ -1298,73 +1523,41 @@ footer {
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+<!-- SIDEBAR -->
+<aside class="sidebar">
 
-        <div class="brand">
-            <div class="brand-icon">🛒</div>
-            <div>
-                <h2>SembakoKita</h2>
-                <span>ADMIN PANEL</span>
-            </div>
+    <!-- LOGO -->
+    <div class="sidebar-brand">
+        <div class="brand-logo">🛒</div>
+        <div class="brand-info">
+            <h2>SembakoKita</h2>
+            <span>ADMIN PANEL</span>
         </div>
-
-        <div class="menu-label">MENU UTAMA</div>
-
-        <nav class="menu">
-            <a href="dashboard.php">
-                <span class="menu-icon">▦</span>
-                Dashboard
-            </a>
-
-            <a href="produk.php" class="active">
-                <span class="menu-icon">📦</span>
-                Kelola Produk
-            </a>
-
-            <a href="kategori.php">
-                <span class="menu-icon">🏷️</span>
-                Kelola Kategori
-            </a>
-
-            <a href="pesanan.php">
-                <span class="menu-icon">🛍️</span>
-                Kelola Pesanan
-            </a>
-
-            <a href="pelanggan.php">
-                <span class="menu-icon">👥</span>
-                Data Pelanggan
-            </a>
-
-            <a href="laporan.php">
-                <span class="menu-icon">📊</span>
-                Laporan Penjualan
-            </a>
-
-            <a href="../index.php">
-                <span class="menu-icon">🌐</span>
-                Lihat Website
-            </a>
-        </nav>
-
-        
-<div class="sidebar-bottom">
-
-    <a href="dashboard.php" class="btn-kembali">
-        ← Kembali ke Dashboard
-    </a>
-
-    <div class="sidebar-info">
-        <strong>🌱 SembakoKita</strong>
-        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
     </div>
 
-</div>
+    <!-- MENU -->
+    <div class="sidebar-menu">
+        <div class="menu-title">MENU UTAMA</div>
 
+        <a href="dashboard.php">▦ Dashboard</a>
+        <a href="produk.php" class="active">📦 Kelola Produk</a>
+        <a href="kategori.php">🏷️ Kelola Kategori</a>
+        <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+        <a href="pelanggan.php">👥 Data Pelanggan</a>
+        <a href="laporan.php">📊 Laporan Penjualan</a>
+        <a href="../index.php">🛒 Kembali ke Toko</a>
+    </div>
 
-    </aside>
+    <!-- INFORMASI TOKO -->
+    <div class="sidebar-bottom">
+        <div class="sidebar-info">
+            <strong>🌱 SembakoKita</strong>
+            <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
+        </div>
+    </div>
 
+</aside>
+    
     <!-- KONTEN -->
     <main class="content">
 

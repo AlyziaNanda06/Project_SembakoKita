@@ -1097,6 +1097,61 @@ body {
     border: 1px solid rgba(255,255,255,.65);
 }
 
+/* PERBAIKAN LAYOUT SIDEBAR DAN DASHBOARD */
+
+.layout {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 255px !important;
+    min-width: 255px;
+    flex: 0 0 255px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.sidebar-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 13px 14px;
+    white-space: nowrap;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+}
+
+.content {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+}
+
+@media (max-width: 700px) {
+    .layout {
+        flex-direction: column !important;
+    }
+
+    .sidebar {
+        width: 100% !important;
+        min-width: 0;
+        min-height: auto;
+        flex: none;
+    }
+}
 
     </style>
 </head>
@@ -1105,19 +1160,19 @@ body {
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+<!-- SIDEBAR -->
+<aside class="sidebar">
 
     <div class="sidebar-brand">
-    <div class="brand-logo">🛒</div>
-    <div class="brand-info">
-        <h2>SembakoKita</h2>
-        <span>ADMIN PANEL</span>
+        <div class="brand-logo">🛒</div>
+        <div class="brand-info">
+            <h2>SembakoKita</h2>
+            <span>ADMIN PANEL</span>
+        </div>
     </div>
-</div>
 
-<div class="sidebar-menu">
-    <div class="menu-title">MENU UTAMA</div>
+    <div class="sidebar-menu">
+        <div class="menu-title">MENU UTAMA</div>
 
         <a href="dashboard.php">▦ Dashboard</a>
         <a href="produk.php">📦 Kelola Produk</a>
@@ -1125,21 +1180,16 @@ body {
         <a href="pesanan.php">🛍️ Kelola Pesanan</a>
         <a href="pelanggan.php">👥 Data Pelanggan</a>
         <a href="laporan.php">📊 Laporan Penjualan</a>
-        <a href="../index.php">🌐 Lihat Website</a>
+        <a href="../index.php">🛒 Kembali ke Toko</a>
     </div>
 
     <div class="sidebar-bottom">
-        <a href="../index.php" class="back-to-store">
-            🏠 Kembali ke Toko
-        </a>
-
         <a href="logout.php" class="logout-link">
             🚪 Logout
         </a>
     </div>
 
 </aside>
-
 
     <!-- KONTEN UTAMA -->
     <main class="content">

@@ -206,57 +206,57 @@ header.navbar .nav-menu > a.register-link {
         <a href="produk.php">Produk</a>
         <a href="keranjang.php">Keranjang</a>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
+        <?php if (isset($_SESSION['admin_id'])): ?>
 
-            <a href="riwayat-pesanan.php">Riwayat Pesanan</a>
+    <span class="user-greeting">
+        Halo, Administrator
+    </span>
 
-            <span class="user-greeting">
-                Halo, <?= e($_SESSION['user_name'] ?? 'Pengguna') ?>
-            </span>
+<?php elseif (isset($_SESSION['user_id'])): ?>
 
-            <form action="logout.php" method="POST" class="logout-form">
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="<?= e($_SESSION['csrf_token'] ?? '') ?>"
-                >
+    <a href="riwayat-pesanan.php">Riwayat Pesanan</a>
 
-                <button type="submit" class="logout-link">
-                    Logout
-                </button>
-            </form>
+    <span class="user-greeting">
+        Halo, <?= e($_SESSION['user_name'] ?? 'Pengguna') ?>
+    </span>
 
-        <?php else: ?>
+    <form action="logout.php" method="POST" class="logout-form">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= e($_SESSION['csrf_token'] ?? '') ?>"
+        >
 
-            <!-- DROPDOWN LOGIN -->
-            <div class="login-dropdown">
-                <button
-                    type="button"
-                    class="login-link"
-                    onclick="toggleLoginMenu()"
-                    aria-expanded="false"
-                    aria-controls="loginMenu"
-                >
-                    Masuk <span>▾</span>
-                </button>
+        <button type="submit" class="logout-link">
+            Logout
+        </button>
+    </form>
 
-                <div class="login-dropdown-menu" id="loginMenu">
-                    <a href="login.php">
-                        👤 Pelanggan
-                    </a>
+<?php else: ?>
 
-                    <a href="admin/login.php">
-                        🛡️ Admin
-                    </a>
-                </div>
-            </div>
+    <!-- DROPDOWN LOGIN -->
+    <div class="login-dropdown">
+        <button
+            type="button"
+            class="login-link"
+            onclick="toggleLoginMenu()"
+            aria-expanded="false"
+            aria-controls="loginMenu"
+        >
+            Masuk <span>▾</span>
+        </button>
 
-            <!-- DAFTAR KHUSUS PELANGGAN -->
-            <a href="register.php" class="register-link">
-                Daftar
-            </a>
+        <div class="login-dropdown-menu" id="loginMenu">
+            <a href="login.php">👤 Pelanggan</a>
+            <a href="admin/login.php">🛡️ Admin</a>
+        </div>
+    </div>
 
-        <?php endif; ?>
+    <a href="register.php" class="register-link">
+        Daftar
+    </a>
+
+<?php endif; ?>
     </nav>
 </header>
 
