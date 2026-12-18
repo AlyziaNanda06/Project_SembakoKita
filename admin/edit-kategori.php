@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once "../koneksi.php";
 
 // Cek login admin

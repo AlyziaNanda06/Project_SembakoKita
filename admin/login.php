@@ -1,4 +1,5 @@
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
 require_once __DIR__ . "/../koneksi.php";
 
@@ -36,9 +37,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             mysqli_stmt_close($stmt);
 
             if ($admin && password_verify($password, $admin["password"])) {
-                session_regenerate_id(true);
 
-                $_SESSION["admin_id"] = $admin["id"];
+    // Hapus sesi pelanggan
+    unset(
+        $_SESSION["user_id"],
+        $_SESSION["user_name"],
+        $_SESSION["user_email"],
+        $_SESSION["csrf_token"]
+    );
+
+    session_regenerate_id(true);
+
+    $_SESSION["admin_id"] = $admin["id"];
                 $_SESSION["admin_username"] = $admin["username"];
                 $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 

@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once __DIR__ . '/../koneksi.php';
 
 // Keamanan login admin

@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once "../koneksi.php";
 
 // Cek login admin
@@ -117,7 +118,10 @@ if (
             }
 
             // Validasi metode pembayaran
-            if (strpos($dataCek["method"], "bank_") === 0) {
+            if (
+    strpos($dataCek["method"], "bank_") === 0 ||
+    strpos($dataCek["method"], "Transfer Bank - ") === 0
+) {
 
                 // Transfer bank wajib memiliki bukti pembayaran
                 if (empty($dataCek["proof_image"])) {
@@ -131,7 +135,7 @@ if (
                     throw new Exception("File bukti transfer tidak ditemukan.");
                 }
 
-            } elseif ($dataCek["method"] === "cod") {
+            } elseif (strtoupper($dataCek["method"]) === "COD") {
 
                 // Konfirmasi COD hanya setelah uang benar-benar diterima admin.
 
@@ -282,13 +286,16 @@ if (
         (float)$pesanan["grand_total"]
     ) <= 0.01
 ) {
-    if ($pembayaran["method"] === "cod") {
+    if (strtoupper($pembayaran["method"]) === "COD") {
         $bolehKonfirmasi = true;
 
     } elseif (
-        strpos($pembayaran["method"], "bank_") === 0 &&
-        !empty($pembayaran["proof_image"])
-    ) {
+    (
+        strpos($pembayaran["method"], "bank_") === 0 ||
+        strpos($pembayaran["method"], "Transfer Bank - ") === 0
+    ) &&
+    !empty($pembayaran["proof_image"])
+) {
         $namaBuktiCek = basename($pembayaran["proof_image"]);
         $lokasiBuktiCek = "../uploads/bukti-pembayaran/" . $namaBuktiCek;
 
@@ -302,8 +309,12 @@ $metodePembayaran = "-";
 if ($pembayaran) {
     $metode = $pembayaran["method"];
 
-    if ($metode === "cod") {
+    if (strtoupper($metode) === "COD") {
         $metodePembayaran = "COD (Bayar di Tempat)";
+
+    } elseif (strpos($metode, "Transfer Bank - ") === 0) {
+        $namaBank = substr($metode, strlen("Transfer Bank - "));
+        $metodePembayaran = "Transfer Bank " . $namaBank;
 
     } elseif (strpos($metode, "bank_") === 0) {
         $namaBank = strtoupper(substr($metode, 5));
@@ -313,7 +324,6 @@ if ($pembayaran) {
         $metodePembayaran = ucfirst($metode);
     }
 }
-
 // Status pembayaran
 $statusPembayaran = "-";
 
@@ -1004,7 +1014,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
                     Klik gambar untuk melihat ukuran penuh.
                 </p>
 
-            <?php elseif ($pembayaran["method"] === "cod"): ?>
+            <?php elseif (strtoupper($pembayaran["method"]) === "COD"): ?>
 
                 <p class="muted">
                     Tidak memerlukan bukti transfer karena pelanggan memilih COD.
@@ -1045,7 +1055,7 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
 
             <?php elseif ($pembayaran["status"] === "pending"): ?>
 
-                <?php if ($pembayaran["method"] === "cod"): ?>
+                <?php if (strtoupper($pembayaran["method"]) === "COD"): ?>
 
                     <p class="muted payment-note">
                         Pelanggan memilih metode COD. Pastikan uang sebesar
@@ -1053,7 +1063,10 @@ $resultItem = mysqli_stmt_get_result($stmtItem);
                         sudah benar-benar diterima sebelum melakukan konfirmasi.
                     </p>
 
-                <?php elseif (strpos($pembayaran["method"], "bank_") === 0): ?>
+                <?php elseif (
+    strpos($pembayaran["method"], "bank_") === 0 ||
+    strpos($pembayaran["method"], "Transfer Bank - ") === 0
+): ?>
 
                     <p class="muted payment-note">
                         Periksa bukti transfer pelanggan dan pastikan dana

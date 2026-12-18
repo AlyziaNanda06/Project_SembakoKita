@@ -1,5 +1,6 @@
 
 <?php
+session_name("SEMBAKOKITA_USER");
 session_start();
 require_once "koneksi.php";
 
@@ -63,10 +64,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 ) {
                     mysqli_stmt_close($stmt);
 
-                    // Mencegah session fixation
-                    session_regenerate_id(true);
+                    // Hapus sesi admin
+unset(
+    $_SESSION['admin_id'],
+    $_SESSION['admin_username'],
+    $_SESSION['admin_csrf_token']
+);
 
-                    $_SESSION['user_id'] = $id;
+// Mencegah session fixation
+session_regenerate_id(true);
+
+$_SESSION['user_id'] = $id;
                     $_SESSION['user_name'] = $name;
                     $_SESSION['user_email'] = $db_email;
 

@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once "../koneksi.php";
 
 if (!isset($_SESSION["admin_id"])) {
