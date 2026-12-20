@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once __DIR__ . "/../koneksi.php";
 
 // Cek login admin
@@ -305,19 +306,20 @@ a {
     text-decoration: none;
 }
 
-/* SIDEBAR */
+/* SIDEBAR - DISELARASKAN DENGAN DASHBOARD */
 .sidebar {
-    width: 260px;
+    width: 255px;
+    min-width: 255px;
     height: 100vh;
     position: fixed;
     top: 0;
     left: 0;
-    background: #187D79;
+    z-index: 10;
+    background: linear-gradient(160deg, #174E43, #103B34);
     color: white;
-    padding: 25px 20px;
+    padding: 32px 17px 28px !important;
     display: flex;
     flex-direction: column;
-    z-index: 10;
     overflow-y: auto;
 }
 
@@ -325,72 +327,80 @@ a {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 5px 5px 25px;
-    border-bottom: 1px solid rgba(255,255,255,.18);
+    margin-bottom: 18px;
+    padding: 8px 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.13);
 }
 
 .brand-icon {
-    width: 43px;
-    height: 43px;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255,255,255,.16);
-    border-radius: 13px;
+    background: #E9F5D8;
+    border-radius: 14px;
     font-size: 23px;
     flex-shrink: 0;
 }
 
 .brand h2 {
     margin: 0;
-    font-size: 20px;
+    color: white;
+    font-size: 18px;
     font-weight: 900;
+    line-height: 1.2;
 }
 
 .brand span {
-    display: block;
-    margin-top: 3px;
-    color: #C5EAE4;
-    font-size: 10px;
-    letter-spacing: 1.5px;
+    display: inline-block;
+    margin-top: 4px;
+    color: #B8DCCE;
+    font-size: 9px;
     font-weight: 800;
+    letter-spacing: 1.7px;
 }
 
 .menu-label {
-    margin: 28px 10px 13px;
-    color: #B7E0DB;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.3px;
+    margin: 0 0 13px;
+    padding: 0 13px;
+    color: #91BCAF;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
 }
 
 .menu {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
+    margin-top: 0;
 }
 
 .menu a {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 14px;
-    color: #E5F5F2;
+    padding: 10px 14px;
     border-radius: 11px;
-    font-size: 14px;
+    color: #D5E9E1;
+    font-size: 13px;
     font-weight: 700;
-    transition: .2s;
+    text-decoration: none;
+    transition: .2s ease;
+    background: transparent;
 }
 
 .menu a:hover {
-    background: rgba(255,255,255,.13);
-    transform: translateX(3px);
+    background: rgba(255,255,255,.09);
+    color: white;
 }
 
 .menu a.active {
-    background: white;
-    color: #187D79;
-    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+    background: #286F5D;
+    color: white;
+    box-shadow: inset 3px 0 #B9E6C9;
 }
 
 .menu-icon {
@@ -402,8 +412,12 @@ a {
 
 .sidebar-bottom {
     margin-top: auto;
-    padding: 18px 10px 0;
-    border-top: 1px solid rgba(255,255,255,.18);
+    padding: 25px 14px 0;
+    background: transparent;
+}
+
+.sidebar-bottom strong {
+    color: white;
 }
 
 .sidebar-bottom p {
@@ -417,26 +431,29 @@ a {
 }
 
 .logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
-    padding: 11px 12px;
-    border: 0;
-    border-radius: 9px;
-    background: rgba(255,255,255,.12);
-    color: #FFD0C5;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    text-align: left;
-    cursor: pointer;
+    padding: 12px;
+    border-radius: 11px;
+    color: #FFE0D5;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.18);
+    transition: .2s ease;
 }
 
 .logout-btn:hover {
-    background: rgba(255,255,255,.2);
+    background: rgba(255,255,255,.19);
+    color: white;
 }
 
 /* KONTEN UTAMA */
 .main {
-    margin-left: 260px;
+    margin-left: 255px;
     padding: 30px 35px;
     min-height: 100vh;
 }
@@ -891,6 +908,11 @@ select:focus {
             Kelola Produk
         </a>
 
+        <a href="riwayat-stok.php">
+            <span class="menu-icon">📋</span>
+            Riwayat Stok
+        </a>
+
         <a href="kategori.php">
             <span class="menu-icon">🏷️</span>
             Kelola Kategori
@@ -919,10 +941,7 @@ select:focus {
     </nav>
 
     <div class="sidebar-bottom">
-        <strong>🌱 SembakoKita</strong>
-        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
-
-        <form action="logout.php" method="POST">
+    <form action="logout.php" method="POST">
             <input
                 type="hidden"
                 name="csrf_token"

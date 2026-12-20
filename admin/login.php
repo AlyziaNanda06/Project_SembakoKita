@@ -1,5 +1,5 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
 require_once __DIR__ . "/../koneksi.php";
 
@@ -13,24 +13,22 @@ $error = "";
 
 // PROSES LOGIN
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $email = trim($_POST["email"] ?? "");
+    $username = trim($_POST["username"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    if ($email === "" || $password === "") {
-        $error = "Email dan password wajib diisi.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = "Format email tidak valid.";
+    if ($username === "" || $password === "") {
+        $error = "Username dan password wajib diisi.";
     } else {
         $stmt = mysqli_prepare(
             $conn,
-            "SELECT id, name, email, password
-             FROM users
-             WHERE email = ? AND role = 'admin'
+            "SELECT id, username, password
+             FROM admins
+             WHERE username = ?
              LIMIT 1"
         );
 
         if ($stmt) {
-            mysqli_stmt_bind_param($stmt, "s", $email);
+            mysqli_stmt_bind_param($stmt, "s", $username);
             mysqli_stmt_execute($stmt);
 
             $result = mysqli_stmt_get_result($stmt);
@@ -39,26 +37,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             mysqli_stmt_close($stmt);
 
             if ($admin && password_verify($password, $admin["password"])) {
-                // Perbarui ID session untuk keamanan
-                session_regenerate_id(true);
 
-                // Simpan informasi admin
-                $_SESSION["admin_id"] = $admin["id"];
-                $_SESSION["admin_username"] = $admin["name"];
+    // Hapus sesi pelanggan
+    unset(
+        $_SESSION["user_id"],
+        $_SESSION["user_name"],
+        $_SESSION["user_email"],
+        $_SESSION["csrf_token"]
+    );
 
-                // Buat token CSRF
+    session_regenerate_id(true);
+
+    $_SESSION["admin_id"] = $admin["id"];
+                $_SESSION["admin_username"] = $admin["username"];
                 $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 
                 header("Location: dashboard.php");
                 exit;
             }
-        }
 
-        $error = "Email atau password salah.";
+            $error = "Username atau password salah.";
+        } else {
+            $error = "Terjadi kesalahan saat memproses login.";
+        }
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -339,7 +343,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <h2>Login Admin</h2>
 
         <p class="intro">
-            Selamat datang kembali. Masukkan email dan password
+            Selamat datang kembali. Masukkan username dan password
             untuk membuka dashboard.
         </p>
 
@@ -351,21 +355,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <form method="POST" action="">
 
-            <label for="email">
-                Email Admin
+            <label for="username">
+                Username Admin
             </label>
 
             <div class="field">
                 <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="Masukkan email admin"
-                    value="<?= htmlspecialchars($_POST["email"] ?? "", ENT_QUOTES, "UTF-8") ?>"
-                    autocomplete="username"
-                    required
-                    autofocus
-                >
+    type="text"
+    id="username"
+    name="username"
+    placeholder="Masukkan username admin"
+    value="<?= htmlspecialchars($_POST["username"] ?? "", ENT_QUOTES, "UTF-8") ?>"
+    autocomplete="username"
+    required
+    autofocus
+>
             </div>
 
             <label for="password">

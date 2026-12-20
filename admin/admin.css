@@ -1,4 +1,9 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
+
+/* ========================================
+   ROOT & GLOBAL
+======================================== */
 
 :root {
     --mint: #8AD6D1;
@@ -16,28 +21,60 @@
     box-sizing: border-box;
 }
 
+html {
+    min-height: 100%;
+    background-color: var(--background);
+}
+
 body {
     margin: 0;
+    min-height: 100vh;
     font-family: 'Nunito Sans', sans-serif;
-    background: var(--background);
     color: var(--text);
+    background: #F4F8F7 !important;
+    background-image: none !important;
+
+    /* Background gambar SembakoKita */
+    background-color: var(--background);
+    background-image:
+        linear-gradient(
+            rgba(247, 250, 248, 0.45),
+            rgba(247, 250, 248, 0.45)
+        ),
+        url("../static/sembako.png");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }
+
+/* ========================================
+   ADMIN LAYOUT
+======================================== */
 
 .admin-layout {
     display: flex;
     min-height: 100vh;
 }
 
+/* ========================================
+   SIDEBAR
+======================================== */
+
+/* SIDEBAR */
 .sidebar {
     width: 260px;
     min-width: 260px;
+    min-height: 100vh;
     background: var(--dark-teal);
-    color: white;
-    padding: 28px 18px;
+    color: #FFFFFF;
+    padding: 28px 18px 20px;
     display: flex;
     flex-direction: column;
+    align-self: stretch;
 }
 
+/* BRAND */
 .sidebar-brand {
     padding: 0 10px 28px;
 }
@@ -49,11 +86,12 @@ body {
 }
 
 .sidebar-brand p {
-    margin: 5px 0 0;
+    margin-top: 5px;
     font-size: 12px;
     color: #D5F0EC;
 }
 
+/* MENU */
 .sidebar-menu {
     display: flex;
     flex-direction: column;
@@ -68,37 +106,59 @@ body {
     color: #E8F6F4;
     text-decoration: none;
     border-radius: 10px;
-    font-weight: 700;
+    font-weight: 800;
     transition: .2s;
 }
 
 .sidebar-menu a:hover,
 .sidebar-menu a.active {
     background: rgba(255,255,255,.17);
-    color: white;
+    color: #FFFFFF;
 }
 
-.sidebar-menu .menu-icon {
-    width: 24px;
-    text-align: center;
-    font-size: 18px;
-}
-
+/* TOMBOL PALING BAWAH */
 .sidebar-bottom {
     margin-top: auto;
-    padding-top: 20px;
+    padding-top: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .sidebar-bottom a {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    color: #FFD0C5;
+    justify-content: center;
+    padding: 13px 10px;
+    border-radius: 11px;
     text-decoration: none;
-    font-weight: 800;
-    border-top: 1px solid rgba(255,255,255,.2);
+    font-size: 14px;
+    font-weight: 900;
+    transition: .2s;
 }
+
+.back-to-store {
+    background: #FFF0C5;
+    color: #187D79 !important;
+}
+
+.back-to-store:hover {
+    background: #FFFFFF;
+}
+
+.logout-link {
+    background: rgba(255,255,255,.13);
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255,255,255,.2);
+}
+
+.logout-link:hover {
+    background: #B9473C;
+}
+
+/* ========================================
+   ADMIN CONTENT
+======================================== */
 
 .admin-content {
     flex: 1;
@@ -112,28 +172,42 @@ body {
     align-items: center;
     gap: 15px;
     margin-bottom: 28px;
-}
-
-.admin-panel {
-    background: white;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 4px 18px rgba(0,0,0,.04);
+    flex-wrap: wrap;
 }
 
 .admin-content h1 {
     margin-top: 0;
     font-size: 28px;
+    font-weight: 900;
+    color: var(--text);
 }
 
 .admin-content h2 {
     font-size: 21px;
+    font-weight: 900;
+    color: var(--text);
 }
 
 .admin-content p {
     color: var(--muted);
 }
+
+/* ========================================
+   PANEL / CARD
+======================================== */
+
+.admin-panel {
+    background: rgba(255, 255, 255, .96);
+    border: 1px solid rgba(232, 239, 235, .9);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .04);
+}
+
+/* ========================================
+   BUTTON
+======================================== */
 
 .admin-content button,
 .admin-content .button {
@@ -147,19 +221,41 @@ body {
     font-family: inherit;
     font-weight: 800;
     cursor: pointer;
+    transition: .2s ease;
+}
+
+.admin-content button:hover,
+.admin-content .button:hover {
+    background: var(--dark-teal);
 }
 
 .admin-content .orange {
     background: var(--orange);
 }
 
+.admin-content .orange:hover {
+    background: #E97843;
+}
+
 .admin-content .gray {
     background: #687776;
+}
+
+.admin-content .gray:hover {
+    background: #4D5B5A;
 }
 
 .admin-content .danger {
     background: #B9473C;
 }
+
+.admin-content .danger:hover {
+    background: #96372F;
+}
+
+/* ========================================
+   FORM INPUT
+======================================== */
 
 .admin-content input,
 .admin-content select,
@@ -170,18 +266,39 @@ body {
     border-radius: 9px;
     font: inherit;
     background: white;
+    color: var(--text);
+    outline: none;
+    transition: .2s ease;
+}
+
+.admin-content input:focus,
+.admin-content select:focus,
+.admin-content textarea:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(53, 159, 160, .12);
+}
+
+.admin-content textarea {
+    resize: vertical;
+    min-height: 100px;
 }
 
 .admin-content label {
     display: block;
     margin-bottom: 7px;
     font-weight: 800;
+    color: var(--text);
 }
+
+/* ========================================
+   NOTICE / ALERT
+======================================== */
 
 .admin-content .notice {
     padding: 13px 16px;
     border-radius: 9px;
     margin-bottom: 18px;
+    font-weight: 700;
 }
 
 .admin-content .success {
@@ -194,14 +311,21 @@ body {
     color: #A63329;
 }
 
+/* ========================================
+   TABLE
+======================================== */
+
 .admin-content .table-wrap {
+    width: 100%;
     overflow-x: auto;
+    border-radius: 10px;
 }
 
 .admin-content table {
     width: 100%;
     border-collapse: collapse;
     min-width: 650px;
+    background: white;
 }
 
 .admin-content th,
@@ -209,38 +333,25 @@ body {
     padding: 13px;
     border-bottom: 1px solid #E7EEEC;
     text-align: left;
+    vertical-align: middle;
 }
 
 .admin-content th {
     background: #F1F8F7;
+    color: var(--dark-teal);
+    font-weight: 900;
+    white-space: nowrap;
 }
 
-@media (max-width: 760px) {
-    .sidebar {
-        width: 190px;
-        min-width: 190px;
-        padding: 20px 10px;
-    }
-
-    .admin-content {
-        padding: 20px 14px;
-    }
+.admin-content td {
+    color: var(--text);
+    font-size: 13px;
 }
 
-@media (max-width: 520px) {
-    .admin-layout {
-        flex-direction: column;
-    }
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .sidebar-bottom {
-        margin-top: 15px;
-    }
+.admin-content tbody tr:hover {
+    background: #F8FCFA;
 }
+
 /* ========================================
    SELECT STATUS PESANAN
 ======================================== */
@@ -262,4 +373,410 @@ body {
 
 .admin-content table td {
     vertical-align: middle;
+}
+
+/* ========================================
+   IMAGE
+======================================== */
+
+.admin-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+/* ========================================
+   RESPONSIVE TABLET
+======================================== */
+
+@media (max-width: 760px) {
+    .sidebar {
+        width: 190px;
+        min-width: 190px;
+        padding: 20px 10px;
+    }
+
+    .sidebar-brand h2 {
+        font-size: 19px;
+    }
+
+    .sidebar-menu a {
+        gap: 9px;
+        padding: 11px 10px;
+        font-size: 13px;
+    }
+
+    .admin-content {
+        padding: 20px 14px;
+    }
+
+    .admin-content h1 {
+        font-size: 24px;
+    }
+
+    .admin-panel {
+        padding: 18px;
+    }
+}
+
+/* ========================================
+   RESPONSIVE HP
+======================================== */
+
+@media (max-width: 520px) {
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        padding: 18px;
+    }
+
+    .sidebar-brand {
+        padding: 0 5px 17px;
+    }
+
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .sidebar-menu a {
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .sidebar-bottom {
+        margin-top: 15px;
+        padding-top: 10px;
+    }
+
+    .admin-content {
+        padding: 18px 12px;
+    }
+
+    .admin-topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-content h1 {
+        font-size: 22px;
+    }
+
+    .admin-panel {
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .admin-content table {
+        min-width: 600px;
+    }
+}
+
+/* ========================================
+   PRINT LAPORAN
+======================================== */
+
+@media print {
+    body {
+        background: white !important;
+    }
+
+    .sidebar,
+    .admin-topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .admin-layout {
+        display: block;
+    }
+
+    .admin-content {
+        padding: 0;
+        width: 100%;
+    }
+
+    .admin-panel {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .admin-content table {
+        min-width: 0;
+        width: 100%;
+        font-size: 10px;
+    }
+
+    .admin-content th,
+    .admin-content td {
+        padding: 6px;
+    }
+}
+
+/* BACKGROUND ADMIN TANPA GAMBAR */
+body {
+    background: #F4F8F7 !important;
+    background-image: none !important;
+}
+/* SIDEBAR BOTTOM */
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-bottom a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border-radius: 11px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 900;
+    transition: all .25s ease;
+}
+
+.sidebar-bottom .back-to-store {
+    background: #FFF0C5;
+    color: #187D79;
+    border: 1px solid rgba(255,255,255,.3);
+}
+
+.sidebar-bottom .back-to-store:hover {
+    background: #FFFFFF;
+    color: #0B6E6E;
+    transform: translateY(-2px);
+}
+
+.sidebar-bottom .logout-link {
+    color: #FFFFFF;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.18);
+}
+
+.sidebar-bottom .logout-link:hover {
+    background: #B9473C;
+    color: #FFFFFF;
+}
+
+.sidebar-bottom .menu-icon {
+    width: 24px;
+    text-align: center;
+    font-size: 18px;
+}
+/* SIDEBAR BRAND */
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 28px;
+    border-bottom: 1px solid rgba(255,255,255,.16);
+    margin-bottom: 25px;
+}
+
+.brand-logo {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFF0C5;
+    border-radius: 14px;
+    font-size: 25px;
+    flex-shrink: 0;
+}
+
+.brand-info h2 {
+    margin: 0;
+    color: #FFFFFF;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -.5px;
+}
+
+.brand-info span {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: rgba(255,255,255,.15);
+    color: #D5F0EC;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+}
+
+/* JUDUL MENU */
+.menu-title {
+    margin: 0 0 13px 10px;
+    color: #B8DFD9;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* =================================
+   DASHBOARD - TEXT VISIBILITY
+================================= */
+
+/* Warna teks utama */
+.admin-content {
+    color: #183B38;
+}
+
+.admin-content h1,
+.admin-content h2,
+.admin-content h3 {
+    color: #164B46;
+    font-weight: 900;
+}
+
+.admin-content p {
+    color: #405D58;
+    font-weight: 600;
+}
+
+/* Judul dashboard */
+.admin-content h1 {
+    font-size: 30px;
+    text-shadow: 0 1px 1px rgba(255,255,255,.5);
+}
+
+/* Panel dashboard dibuat lebih jelas */
+.admin-panel {
+    background: rgba(255,255,255,.97) !important;
+    border: 1px solid #DCEAE5;
+    box-shadow: 0 5px 20px rgba(20,70,60,.10);
+    color: #263B3B;
+}
+
+/* Judul dan deskripsi ringkasan */
+.admin-panel h2,
+.admin-panel h3 {
+    color: #187D79;
+    font-weight: 900;
+}
+
+.admin-panel p {
+    color: #526A65;
+}
+
+/* Angka statistik */
+.stat-card,
+.stat-card h2,
+.stat-card h3,
+.stat-card strong {
+    color: #174D46;
+    font-weight: 900;
+}
+
+/* Label total produk, kategori, pesanan */
+.stat-card .stat-label {
+    color: #49645E;
+    font-weight: 900;
+}
+
+/* Tulisan sambutan */
+.welcome-card {
+    background: rgba(255,255,255,.97) !important;
+    border: 1px solid #DCEAE5;
+    color: #174D46;
+}
+
+.welcome-card h2 {
+    color: #146B63;
+    font-weight: 900;
+}
+
+.welcome-card p {
+    color: #405D58;
+    font-weight: 700;
+}
+
+/* Akses cepat */
+.quick-card {
+    background: rgba(255,255,255,.98) !important;
+    border: 1px solid #DCEAE5;
+    box-shadow: 0 5px 18px rgba(20,70,60,.08);
+}
+
+.quick-card h3,
+.quick-card strong {
+    color: #176B63;
+    font-weight: 900;
+}
+
+.quick-card p {
+    color: #526A65;
+    font-weight: 700;
+}
+
+/* Informasi admin */
+.info-card {
+    background: #FFF8E8 !important;
+    border: 1px solid #F1DFAE;
+    color: #554524;
+}
+
+.info-card h3 {
+    color: #805B18;
+    font-weight: 900;
+}
+
+.info-card p {
+    color: #665735;
+    font-weight: 700;
+}
+
+/* Profil administrator */
+.admin-topbar,
+.admin-topbar strong,
+.admin-topbar span {
+    color: #174D46;
+    font-weight: 800;
+}
+
+/* Footer */
+.admin-content footer {
+    color: #405D58;
+    font-weight: 700;
+}
+/* MEMPERJELAS TULISAN DESKRIPSI KECIL */
+.admin-content p,
+.admin-content small,
+.admin-content .subtitle,
+.admin-content .description {
+    color: #344F49 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.6;
+    opacity: 1 !important;
+}
+
+/* Deskripsi pada bagian ringkasan toko */
+.admin-content .section-description {
+    color: #344F49 !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+}
+
+/* Teks kecil di dalam kartu */
+.admin-content .admin-panel p,
+.admin-content .stat-card p,
+.admin-content .quick-card p,
+.admin-content .info-card p {
+    color: #405D55 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
 }

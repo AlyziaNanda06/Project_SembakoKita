@@ -30,6 +30,22 @@ $nama = trim($_POST['nama'] ?? '');
 $telepon = trim($_POST['telepon'] ?? '');
 $alamat = trim($_POST['alamat'] ?? '');
 $metode = trim($_POST['metode_pembayaran'] ?? '');
+error_log('METODE PEMBAYARAN: ' . var_export($_POST['metode_pembayaran'] ?? null, true));
+$bank = trim($_POST['bank_tujuan'] ?? '');
+
+
+$bankDiizinkan = ['BCA', 'BTN', 'Mandiri'];
+
+if ($metode === 'Transfer Bank') {
+    if (!in_array($bank, $bankDiizinkan, true)) {
+        kembali('Silakan pilih bank tujuan transfer.');
+    }
+
+    $metode = 'Transfer Bank - ' . $bank;
+} else {
+    $bank = '';
+}
+
 
 if ($nama === '' || $telepon === '' || $alamat === '') {
     kembali('Nama penerima, nomor telepon, dan alamat wajib diisi.');
@@ -39,11 +55,6 @@ if (!preg_match('/^[0-9+\-\s()]{8,20}$/', $telepon)) {
     kembali('Format nomor telepon belum valid.');
 }
 
-$metodeDiizinkan = ['COD', 'Transfer Bank'];
-
-if (!in_array($metode, $metodeDiizinkan, true)) {
-    kembali('Metode pembayaran tidak valid.');
-}
 
 $userId = (int) $_SESSION['user_id'];
 $shippingCost = 0;
@@ -194,14 +205,14 @@ try {
 
     $conn->commit();
 
-    // Keranjang dikosongkan hanya setelah transaksi berhasil.
-    unset($_SESSION['keranjang']);
+   
+// Keranjang dikosongkan hanya setelah transaksi berhasil.
+unset($_SESSION['keranjang']);
 
-    $_SESSION['checkout_pesan'] =
-        'Pesanan berhasil dibuat. Nomor invoice: ' . $invoice;
+// Arahkan pelanggan ke halaman keberhasilan.
+header('Location: checkout-berhasil.php?id=' . $orderId);
+exit;
 
-    header('Location: checkout-berhasil.php?id=' . $orderId);
-    exit;
 
 } catch (Throwable $e) {
     try {

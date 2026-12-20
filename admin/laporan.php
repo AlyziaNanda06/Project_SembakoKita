@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once "../koneksi.php";
 
 if (!isset($_SESSION["admin_id"])) {
@@ -531,7 +532,90 @@ $tanggalCetak = date("d-m-Y H:i");
                 flex-direction: column;
             }
         }
+/* =====================================
+   PENYESUAIAN WARNA FONT LAPORAN
+===================================== */
 
+.admin-content {
+    background: #F1F8F5 !important;
+    background-image: none !important;
+    color: #263D3A !important;
+}
+
+/* Judul utama */
+.report-intro h1 {
+    color: #174E43 !important;
+}
+
+/* Judul filter */
+.report-filter-section h2 {
+    color: #174E43 !important;
+}
+
+/* Keterangan */
+.report-intro p,
+.report-filter-section p {
+    color: #667A73 !important;
+}
+
+/* Label tanggal */
+.report-field label {
+    color: #365F59 !important;
+}
+
+/* Input tanggal */
+.report-field input {
+    color: #263D3A !important;
+}
+
+/* Ringkasan statistik */
+.report-stat p {
+    color: #71817F !important;
+}
+
+.report-stat strong {
+    color: #174E43 !important;
+}
+
+/* Judul dokumen laporan */
+.report-brand h2 {
+    color: #238B83 !important;
+}
+
+.report-brand p {
+    color: #667A73 !important;
+}
+
+.report-document-title {
+    color: #174E43 !important;
+}
+
+.report-period {
+    color: #667A73 !important;
+}
+
+.report-section-title {
+    color: #174E43 !important;
+}
+
+/* Tabel transaksi */
+.report-table th {
+    color: #365F59 !important;
+}
+
+.report-table td {
+    color: #405D55 !important;
+}
+
+.invoice-number {
+    color: #238B83 !important;
+}
+
+/* Footer dan tanda tangan */
+.report-document-footer,
+.report-signature-box {
+    color: #71817F !important;
+}
         /* CETAK PDF */
         @page {
             size: A4 landscape;
@@ -689,6 +773,60 @@ $tanggalCetak = date("d-m-Y H:i");
                 display: block;
             }
         }
+        /* SAMAKAN SIDEBAR LAPORAN DENGAN DASHBOARD */
+.admin-layout > .sidebar {
+    background: linear-gradient(160deg, #174E43, #103B34) !important;
+    color: #ffffff !important;
+}
+
+.sidebar {
+    background: linear-gradient(160deg, #174E43, #103B34) !important;
+}
+
+.sidebar-brand {
+    padding: 12px !important;
+    margin-bottom: 38px !important;
+}
+
+.brand-info h2 {
+    color: #ffffff !important;
+}
+
+.brand-info span {
+    color: #B8DCCE !important;
+    background: transparent !important;
+}
+
+.menu-title {
+    color: #91BCAF !important;
+}
+
+.sidebar-menu a {
+    color: #D5E9E1 !important;
+    background: transparent !important;
+}
+
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: #ffffff !important;
+}
+
+.sidebar-menu a.active {
+    background: #286F5D !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 #B9E6C9 !important;
+}
+
+.sidebar-bottom a {
+    color: #FFE0D5 !important;
+    background: rgba(255,255,255,.13) !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+}
+
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.19) !important;
+    color: #ffffff !important;
+}
     </style>
 </head>
 
@@ -696,61 +834,35 @@ $tanggalCetak = date("d-m-Y H:i");
 
 <div class="admin-layout">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+<!-- SIDEBAR -->
+<aside class="sidebar">
 
-        <div class="sidebar-brand">
-            <h2>🌱 SembakoKita</h2>
-            <p>Admin Panel</p>
+    <div class="sidebar-brand">
+        <div class="brand-logo">🛒</div>
+        <div class="brand-info">
+            <h2>SembakoKita</h2>
+            <span>ADMIN PANEL</span>
         </div>
+    </div>
 
-        <nav class="sidebar-menu">
+    <div class="menu-title">MENU UTAMA</div>
 
-            <a href="dashboard.php">
-                <span class="menu-icon">▦</span>
-                Dashboard
-            </a>
+    <nav class="sidebar-menu">
+        <a href="dashboard.php">▦ Dashboard</a>
+        <a href="produk.php">📦 Kelola Produk</a>
+        <a href="riwayat-stok.php">📋 Riwayat Stok</a>
+        <a href="kategori.php">🏷️ Kelola Kategori</a>
+        <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+        <a href="pelanggan.php">👥 Data Pelanggan</a>
+        <a href="laporan.php" class="active">📊 Laporan Penjualan</a>
+        <a href="../index.php">🌐 Lihat Website</a>
+    </nav>
 
-            <a href="produk.php">
-                <span class="menu-icon">📦</span>
-                Kelola Produk
-            </a>
+    <div class="sidebar-bottom">
+        <a href="logout.php">🚪 Logout</a>
+    </div>
 
-            <a href="kategori.php">
-                <span class="menu-icon">🧾</span>
-                Kelola Kategori
-            </a>
-
-            <a href="pesanan.php">
-                <span class="menu-icon">🛒</span>
-                Kelola Pesanan
-            </a>
-
-            <a href="pelanggan.php">
-                <span class="menu-icon">👥</span>
-                Data Pelanggan
-            </a>
-
-            <a href="laporan.php" class="active">
-                <span class="menu-icon">📊</span>
-                Laporan Penjualan
-            </a>
-
-            <a href="../index.php">
-                <span class="menu-icon">🌐</span>
-                Lihat Website
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-            <a href="logout.php">
-                <span class="menu-icon">↪</span>
-                Logout
-            </a>
-        </div>
-
-    </aside>
+</aside>
 
     <!-- KONTEN UTAMA -->
     <main class="admin-content">

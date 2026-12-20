@@ -1,6 +1,7 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once "../koneksi.php";
 
 // Pastikan admin sudah login
@@ -287,7 +288,168 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
                 width: 100%;
                 min-width: 100%;
             }
+            /* HAPUS BACKGROUND FOTO TOKO */
         }
+        html,
+body,
+.admin-layout,
+.admin-content {
+    background-color: #F3F8F5 !important;
+    background-image: none !important;
+}
+/* SIDEBAR - SAMAKAN DENGAN DASHBOARD */
+.admin-layout > .sidebar {
+    width: 255px !important;
+    min-width: 255px !important;
+    flex: 0 0 255px !important;
+    min-height: 100vh !important;
+    background: linear-gradient(160deg, #174E43, #103B34) !important;
+    color: #FFFFFF !important;
+    padding: 28px 17px !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.sidebar-brand {
+    padding: 8px 10px 16px !important;
+    margin-bottom: 18px !important;
+    border-bottom: 1px solid rgba(255,255,255,.13) !important;
+}
+
+.sidebar-brand h2 {
+    color: #FFFFFF !important;
+    font-size: 20px !important;
+    font-weight: 900 !important;
+}
+
+.sidebar-brand p {
+    color: #B8DCCE !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+}
+
+.sidebar-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+.sidebar-menu a {
+    padding: 13px 14px !important;
+    border-radius: 11px !important;
+    color: #D5E9E1 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    text-decoration: none !important;
+}
+
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: #FFFFFF !important;
+}
+
+.sidebar-menu a.active {
+    background: #286F5D !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 3px 0 #B9E6C9 !important;
+}
+
+.sidebar-bottom {
+    margin-top: auto !important;
+    padding: 25px 14px 0 !important;
+}
+
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px !important;
+    border-radius: 15px !important;
+    color: #FFE0D5 !important;
+    background: rgba(255,255,255,.13) !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+}
+/* =====================================
+   WARNA FONT AREA KONTEN DATA PELANGGAN
+===================================== */
+
+/* Warna dasar seluruh konten */
+.admin-content {
+    color: #263D3A !important;
+}
+
+/* Judul utama */
+.admin-content h1 {
+    color: #174E43 !important;
+    font-weight: 900 !important;
+}
+
+/* Semua judul panel */
+.admin-content h2 {
+    color: #174E43 !important;
+    font-weight: 800 !important;
+}
+
+/* Keterangan dan paragraf */
+.admin-content p {
+    color: #667A73 !important;
+}
+
+/* Kartu statistik */
+.customer-stat p {
+    color: #71817F !important;
+}
+
+.customer-stat strong {
+    color: #174E43 !important;
+}
+
+/* Tabel pelanggan */
+.customer-table th {
+    color: #365F59 !important;
+}
+
+.customer-table td {
+    color: #405D55 !important;
+}
+
+/* Nama pelanggan */
+.customer-name {
+    color: #174E43 !important;
+}
+
+/* Email pelanggan */
+.customer-email {
+    color: #71817F !important;
+}
+
+/* Nomor HP dan alamat */
+.customer-phone,
+.customer-address,
+.customer-date {
+    color: #405D55 !important;
+}
+
+/* Kolom pencarian dan pilihan */
+.customer-filter input,
+.customer-filter select {
+    color: #263D3A !important;
+}
+
+/* Placeholder pencarian */
+.customer-filter input::placeholder {
+    color: #899792 !important;
+}
+
+/* Teks tombol */
+.customer-filter button,
+.customer-filter a {
+    font-weight: 800 !important;
+}
     </style>
 </head>
 
@@ -311,11 +473,16 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
             </a>
 
             <a href="produk.php">
-                <span class="menu-icon">📦</span>
-                Kelola Produk
-            </a>
+    <span class="menu-icon">📦</span>
+    Kelola Produk
+</a>
 
-            <a href="kategori.php">
+<a href="riwayat-stok.php">
+    <span class="menu-icon">📋</span>
+    Riwayat Stok
+</a>
+
+<a href="kategori.php">
                 <span class="menu-icon">🧾</span>
                 Kelola Kategori
             </a>

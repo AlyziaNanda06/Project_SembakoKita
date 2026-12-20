@@ -1,15 +1,11 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
+
 require_once __DIR__ . '/../koneksi.php';
 
 if (!isset($_SESSION['admin_id'])) {
-    header("Location: ../login.php");
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: ../admin/tambah-produk.php");
+    header("Location: ../admin/login.php");
     exit;
 }
 
@@ -17,6 +13,16 @@ function gagal($pesan) {
     $_SESSION['pesan_error'] = $pesan;
     header("Location: ../admin/tambah-produk.php");
     exit;
+}
+
+// Validasi token CSRF
+$token = $_POST['csrf_token'] ?? '';
+
+if (
+    empty($_SESSION['admin_csrf_token']) ||
+    !hash_equals($_SESSION['admin_csrf_token'], $token)
+) {
+    gagal("Permintaan tidak valid. Silakan muat ulang halaman.");
 }
 
 $name = trim($_POST['name'] ?? '');
@@ -187,35 +193,43 @@ try {
     $productId = mysqli_insert_id($conn);
     mysqli_stmt_close($stmt);
 
-    // Catat stok awal jika produk langsung memiliki stok.
-    if ($stock > 0) {
-        $jenis = 'IN';
-        $keterangan = 'Stok awal saat produk ditambahkan';
+// Catat stok awal jika produk langsung memiliki stok.
+if ($stock > 0) {
+    $jenis = 'IN';
+    $keterangan = 'Stok awal saat produk ditambahkan';
 
-        $stmtStok = mysqli_prepare(
-            $conn,
-            "INSERT INTO stock_histories
-             (product_id, type, quantity, description)
-             VALUES (?, ?, ?, ?)"
+    $stmtStok = mysqli_prepare(
+        $conn,
+        "INSERT INTO stock_histories
+         (product_id, type, quantity, description)
+         VALUES (?, ?, ?, ?)"
+    );
+
+    if (!$stmtStok) {
+        throw new Exception(
+            "Gagal menyiapkan query stok: " . mysqli_error($conn)
         );
-
-        mysqli_stmt_bind_param(
-            $stmtStok,
-            "isis",
-            $productId,
-            $jenis,
-            $stock,
-            $keterangan
-        );
-
-        if (!mysqli_stmt_execute($stmtStok)) {
-            throw new Exception("Gagal menyimpan riwayat stok.");
-        }
-
-        mysqli_stmt_close($stmtStok);
     }
 
-    mysqli_commit($conn);
+    mysqli_stmt_bind_param(
+        $stmtStok,
+        "isis",
+        $productId,
+        $jenis,
+        $stock,
+        $keterangan
+    );
+
+    if (!mysqli_stmt_execute($stmtStok)) {
+        throw new Exception(
+            "Gagal menyimpan riwayat stok: " . mysqli_stmt_error($stmtStok)
+        );
+    }
+
+    mysqli_stmt_close($stmtStok);
+}
+error_log("DEBUG TAMBAH PRODUK: ID=$productId, STOK=$stock");
+mysqli_commit($conn);
 
     $_SESSION['pesan_sukses'] = "Produk berhasil ditambahkan.";
     header("Location: ../admin/produk.php");
@@ -224,5 +238,5 @@ try {
 } catch (Throwable $e) {
     mysqli_rollback($conn);
     error_log($e->getMessage());
-    gagal("Produk gagal disimpan. Periksa data dan struktur database.");
+    gagal("Produk gagal disimpan: " . $e->getMessage());
 }

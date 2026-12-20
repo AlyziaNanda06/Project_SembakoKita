@@ -1,7 +1,12 @@
-
 <?php
+session_name("SEMBAKOKITA_ADMIN");
 session_start();
 require_once "../koneksi.php";
+
+// Buat token CSRF jika belum tersedia
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
 
 // Cek login admin
 if (!isset($_SESSION["admin_id"])) {
@@ -501,6 +506,11 @@ function e($value) {
         <?php endif; ?>
 
         <form action="../proses/tambah-produk.php" method="POST">
+            <input
+    type="hidden"
+    name="csrf_token"
+    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+>
 
             <div class="form-group">
                 <label for="name">Nama Produk <span class="required">*</span></label>

@@ -1,9 +1,14 @@
+
 <?php
-session_start();
+// Gunakan session pelanggan yang sama dengan index.php
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
 
 // Logout hanya boleh dilakukan melalui POST
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: login.php");
+    header("Location: index.php");
     exit;
 }
 
@@ -16,10 +21,10 @@ if (
     exit("Permintaan tidak valid. Silakan login kembali.");
 }
 
-// Hapus semua data sesi pengguna
+// Hapus seluruh data session
 $_SESSION = [];
 
-// Hapus cookie sesi jika digunakan
+// Hapus cookie session
 if (ini_get("session.use_cookies")) {
     $params = session_get_cookie_params();
 
