@@ -195,119 +195,135 @@ body {
     margin: 0;
     font-family: "Nunito Sans", Arial, sans-serif;
     color: #24433D;
-    background:
-        linear-gradient(
-            rgba(240, 250, 246, .78),
-            rgba(240, 250, 246, .88)
-        ),
-        url("../static/sembako.png") center / cover fixed;
+    background: #F3F8F5;
 }
 
 a {
     text-decoration: none;
 }
 
-/* SIDEBAR - MENGIKUTI PRODUK.PHP */
-
+/* SIDEBAR - FINAL, DISESUAIKAN DENGAN DASHBOARD */
 .sidebar {
     width: 255px;
     min-width: 255px;
+    flex: 0 0 255px;
     min-height: 100vh;
-    background: linear-gradient(
-        160deg,
-        #176F68,
-        #12564F 65%,
-        #104B45
-    );
+    background: #103B34 !important;
     color: white;
-    padding: 28px 18px;
+    padding: 28px 17px;
     display: flex;
     flex-direction: column;
-    flex-shrink: 0;
     box-shadow: 7px 0 25px rgba(15,65,57,.13);
 }
 
-.brand {
+.sidebar-brand {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 10px;
-    margin-bottom: 42px;
-    border: none;
+    margin-bottom: 18px;
+    padding: 8px 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.13);
 }
 
-.brand-icon {
-    width: 45px;
-    height: 45px;
-    min-width: 45px;
-    background: #FFF0C5;
-    color: #174D46;
-    border-radius: 14px;
+.brand-logo {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 25px;
+    background: #E9F5D8;
+    border-radius: 14px;
+    font-size: 23px;
+    flex-shrink: 0;
 }
 
-.brand h2 {
+.brand-info h2 {
     margin: 0;
     color: white;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 900;
+    line-height: 1.2;
 }
 
-.brand span {
-    font-size: 10px;
-    letter-spacing: 2px;
-    opacity: .8;
+.brand-info span {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #B8DCCE;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
 }
 
 .menu-title {
-    font-size: 11px;
-    font-weight: 800;
+    color: #91BCAF;
+    font-size: 10px;
+    font-weight: 900;
     letter-spacing: 1.5px;
-    color: #C3E9E4;
     padding: 0 13px;
     margin-bottom: 13px;
 }
 
-.menu {
+.sidebar-menu {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
 }
 
-.menu a {
+.sidebar-menu a {
     display: flex;
     align-items: center;
-    gap: 13px;
-    padding: 13px 15px;
-    color: #E0F5F1;
-    border-radius: 12px;
-    font-size: 14px;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 11px;
+    color: #D5E9E1;
+    font-size: 13px;
     font-weight: 700;
-    transition: .25s;
+    text-decoration: none;
+    background: transparent;
+    box-shadow: none;
+    transition: .2s ease;
 }
 
-.menu a:hover,
-.menu a.active {
-    background: rgba(255,255,255,.19);
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09);
     color: white;
-    transform: translateX(3px);
 }
 
-.menu-icon {
-    width: 25px;
-    min-width: 25px;
-    font-size: 19px;
-    text-align: center;
+.sidebar-menu a.active {
+    background: #286F5D;
+    color: white;
+    box-shadow: inset 3px 0 #B9E6C9;
 }
 
 .sidebar-bottom {
     margin-top: auto;
-    background: rgba(255,255,255,.13);
+    padding: 25px 14px 0;
+    background: transparent;
+}
+
+.sidebar-bottom .logout-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     padding: 16px;
     border-radius: 15px;
+    color: #FFE0D5;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.18);
+    transition: .2s ease;
+}
+
+.sidebar-bottom .logout-link:hover {
+    background: rgba(255,255,255,.19);
+    color: white;
 }
 
 .layout {
@@ -666,6 +682,71 @@ tbody tr:hover {
     gap: 7px;
 }
 
+/* Tombol aksi pada tabel kategori */
+.actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.actions form {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.actions .btn {
+    padding: 8px 9px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.btn-purple {
+    background: #E8F2FF;
+    color: #3974B8;
+}
+
+.btn-purple:hover {
+    background: #D8E9FF;
+}
+
+.btn-gray {
+    background: #F0F4F2;
+    color: #527168;
+}
+
+.btn-gray:hover {
+    background: #E2EBE7;
+}
+
+.btn-orange {
+    background: #FFF0E8;
+    color: #B66A35;
+}
+
+.btn-orange:hover {
+    background: #FFE4D5;
+}
+
+.slug {
+    color: #718780;
+    font-size: 12px;
+}
+
+.empty {
+    padding: 45px 20px;
+    text-align: center;
+    color: #82958F;
+}
+
+.empty .empty-icon {
+    display: block;
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
 .btn-edit,
 .btn-delete,
 .btn-status {
@@ -837,13 +918,17 @@ tbody tr:hover {
         padding: 15px 18px;
     }
 
-    .brand {
+    .sidebar-brand {
         margin-bottom: 15px;
     }
 
-    .menu {
+    .sidebar-menu {
         flex-direction: row;
         flex-wrap: wrap;
+    }
+
+    .sidebar-menu a {
+        flex: 1 1 145px;
     }
 
     .menu-title {
@@ -899,7 +984,7 @@ tbody tr:hover {
         flex-direction: column;
     }
 }
-    </style>
+</style>
 </head>
 <body>
 
@@ -908,63 +993,34 @@ tbody tr:hover {
 <!-- SIDEBAR -->
 <aside class="sidebar">
 
-    <div class="brand">
-        <div class="brand-icon">🛒</div>
+    <div class="sidebar-brand">
+        <div class="brand-logo">🛒</div>
         <div class="brand-info">
             <h2>SembakoKita</h2>
             <span>ADMIN PANEL</span>
         </div>
     </div>
 
-    <div class="menu-label">MENU UTAMA</div>
+    <div class="sidebar-menu">
+        <div class="menu-title">MENU UTAMA</div>
 
-    <nav class="menu">
-
-        <a href="dashboard.php">
-            <span class="menu-icon">▦</span>
-            Dashboard
-        </a>
-
-        <a href="produk.php">
-            <span class="menu-icon">📦</span>
-            Kelola Produk
-        </a>
-
-        <a href="kategori.php" class="active">
-            <span class="menu-icon">🏷️</span>
-            Kelola Kategori
-        </a>
-
-        <a href="pesanan.php">
-            <span class="menu-icon">🛍️</span>
-            Kelola Pesanan
-        </a>
-
-        <a href="pelanggan.php">
-            <span class="menu-icon">👥</span>
-            Data Pelanggan
-        </a>
-
-        <a href="laporan.php">
-            <span class="menu-icon">📊</span>
-            Laporan Penjualan
-        </a>
-
-        <a href="../index.php">
-            <span class="menu-icon">🛒</span>
-            Kembali ke Toko
-        </a>
-
-    </nav>
+        <a href="dashboard.php">▦ Dashboard</a>
+        <a href="produk.php">📦 Kelola Produk</a>
+        <a href="riwayat-stok.php">📋 Riwayat Stok</a>
+        <a href="kategori.php" class="active">🏷️ Kelola Kategori</a>
+        <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+        <a href="pelanggan.php">👥 Data Pelanggan</a>
+        <a href="laporan.php">📊 Laporan Penjualan</a>
+        <a href="../index.php">🛒 Kembali ke Toko</a>
+    </div>
 
     <div class="sidebar-bottom">
-        <strong>🌱 SembakoKita</strong>
-        <p>Kelola toko dengan mudah.</p>
-        <a href="logout.php">↪ Logout</a>
+        <a href="logout.php" class="logout-link">
+            🚪 Logout
+        </a>
     </div>
 
 </aside>
-
 <!-- MAIN CONTENT -->
 <main class="main">
 

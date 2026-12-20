@@ -117,87 +117,165 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $beratDb = $beratInput === '' ? null : (int)$beratInput;
 
                     if ($id > 0) {
-                        $sql = "UPDATE products SET
-                                    category_id = ?,
-                                    name = ?,
-                                    slug = ?,
-                                    sku = NULLIF(?, ''),
-                                    price = ?,
-                                    discount_price = ?,
-                                    weight = ?,
-                                    stock = ?,
-                                    description = ?,
-                                    shipping_info = ?,
-                                    return_policy = ?,
-                                    status = ?
-                                WHERE id = ?";
+    // UPDATE PRODUK YANG SUDAH ADA
+    $sql = "UPDATE products SET
+                category_id = ?,
+                name = ?,
+                slug = ?,
+                sku = NULLIF(?, ''),
+                price = ?,
+                discount_price = ?,
+                weight = ?,
+                stock = ?,
+                description = ?,
+                shipping_info = ?,
+                return_policy = ?,
+                status = ?
+            WHERE id = ?";
 
-                        $stmt = mysqli_prepare($conn, $sql);
+    $stmt = mysqli_prepare($conn, $sql);
 
-                        mysqli_stmt_bind_param(
-                            $stmt,
-                            'isssddiissssi',
-                            $kategoriId,
-                            $nama,
-                            $slug,
-                            $sku,
-                            $harga,
-                            $diskonDb,
-                            $beratDb,
-                            $stok,
-                            $deskripsi,
-                            $pengiriman,
-                            $retur,
-                            $status,
-                            $id
-                        );
-                    } else {
-                        $sql = "INSERT INTO products (
-                                    category_id, name, slug, sku,
-                                    price, discount_price, weight, stock,
-                                    description, shipping_info,
-                                    return_policy, status
-                                ) VALUES (
-                                    ?, ?, ?, NULLIF(?, ''),
-                                    ?, ?, ?, ?, ?, ?, ?, ?
-                                )";
+    if (!$stmt) {
+        $error = 'Gagal menyiapkan perubahan produk.';
+    } else {
+        mysqli_stmt_bind_param(
+            $stmt,
+            'isssddiissssi',
+            $kategoriId,
+            $nama,
+            $slug,
+            $sku,
+            $harga,
+            $diskonDb,
+            $beratDb,
+            $stok,
+            $deskripsi,
+            $pengiriman,
+            $retur,
+            $status,
+            $id
+        );
 
-                        $stmt = mysqli_prepare($conn, $sql);
+        if (mysqli_stmt_execute($stmt)) {
+            mysqli_stmt_close($stmt);
+            header('Location: produk.php?berhasil=1');
+            exit;
+        }
 
-                        mysqli_stmt_bind_param(
-                            $stmt,
-                            'isssddiissss',
-                            $kategoriId,
-                            $nama,
-                            $slug,
-                            $sku,
-                            $harga,
-                            $diskonDb,
-                            $beratDb,
-                            $stok,
-                            $deskripsi,
-                            $pengiriman,
-                            $retur,
-                            $status
-                        );
-                    }
+        if (mysqli_stmt_errno($stmt) === 1062) {
+            $error = 'Kode SKU atau slug sudah digunakan. Periksa data produk.';
+        } else {
+            $error = 'Produk gagal diperbarui. Periksa kembali data database.';
+        }
 
-                    if (mysqli_stmt_execute($stmt)) {
-                        mysqli_stmt_close($stmt);
-                        header('Location: produk.php?berhasil=1');
-                        exit;
-                    }
+        mysqli_stmt_close($stmt);
+    }
 
-                    if (mysqli_stmt_errno($stmt) === 1062) {
-                        $error = 'Kode SKU atau slug sudah digunakan. Periksa data produk.';
-                    } else {
-                        $error = 'Produk gagal disimpan. Periksa kembali data database.';
-                    }
+} else {
+    // TAMBAH PRODUK BARU DAN CATAT STOK AWAL
+    mysqli_begin_transaction($conn);
 
-                    mysqli_stmt_close($stmt);
-                }
+    try {
+        $sql = "INSERT INTO products (
+                    category_id, name, slug, sku,
+                    price, discount_price, weight, stock,
+                    description, shipping_info,
+                    return_policy, status
+                ) VALUES (
+                    ?, ?, ?, NULLIF(?, ''),
+                    ?, ?, ?, ?, ?, ?, ?, ?
+                )";
+
+        $stmt = mysqli_prepare($conn, $sql);
+
+        if (!$stmt) {
+            throw new Exception('Gagal menyiapkan data produk.');
+        }
+
+        mysqli_stmt_bind_param(
+            $stmt,
+            'isssddiissss',
+            $kategoriId,
+            $nama,
+            $slug,
+            $sku,
+            $harga,
+            $diskonDb,
+            $beratDb,
+            $stok,
+            $deskripsi,
+            $pengiriman,
+            $retur,
+            $status
+        );
+
+        if (!mysqli_stmt_execute($stmt)) {
+            $kodeError = mysqli_stmt_errno($stmt);
+            mysqli_stmt_close($stmt);
+            throw new Exception('Gagal menyimpan produk.', $kodeError);
+        }
+
+        // Ambil ID produk yang baru ditambahkan
+        $productId = mysqli_insert_id($conn);
+
+        mysqli_stmt_close($stmt);
+
+        // Catat stok awal jika jumlah stok lebih dari 0
+        if ($stok > 0) {
+            $jenis = 'IN';
+            $keterangan = 'Stok awal saat produk ditambahkan';
+
+            $sqlStok = "INSERT INTO stock_histories
+                        (product_id, type, quantity, description)
+                        VALUES (?, ?, ?, ?)";
+
+            $stmtStok = mysqli_prepare($conn, $sqlStok);
+
+            if (!$stmtStok) {
+                throw new Exception('Gagal menyiapkan riwayat stok.');
             }
+
+            mysqli_stmt_bind_param(
+                $stmtStok,
+                'isis',
+                $productId,
+                $jenis,
+                $stok,
+                $keterangan
+            );
+
+            if (!mysqli_stmt_execute($stmtStok)) {
+                $kodeError = mysqli_stmt_errno($stmtStok);
+                mysqli_stmt_close($stmtStok);
+                throw new Exception('Gagal menyimpan riwayat stok.', $kodeError);
+            }
+
+            mysqli_stmt_close($stmtStok);
+        }
+
+        // Simpan produk dan riwayat stok secara bersamaan
+        mysqli_commit($conn);
+
+        header('Location: produk.php?berhasil=1');
+        exit;
+
+    } catch (Throwable $e) {
+        mysqli_rollback($conn);
+
+        if ((int)$e->getCode() === 1062) {
+            $error = 'Kode SKU atau slug sudah digunakan. Periksa data produk.';
+        } else {
+            $error = 'Produk gagal disimpan. ' . $e->getMessage();
+        }
+    }
+
+                    } // Menutup else tambah produk
+                }     // Menutup else validasi kategori
+            }         // Menutup else validasi produk
+
         } elseif ($aksi === 'nonaktifkan') {
+
+} elseif ($aksi === 'nonaktifkan') {
             $id = (int)($_POST['id'] ?? 0);
 
             if ($id > 0) {
@@ -273,6 +351,25 @@ if (!$resultProduk) {
 }
 
 $totalProduk = mysqli_num_rows($resultProduk);
+
+// Ringkasan kondisi stok seluruh produk
+$sqlRingkasanStok = "
+    SELECT
+        COUNT(*) AS total_produk,
+        SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END) AS stok_habis,
+        SUM(CASE WHEN stock BETWEEN 1 AND 5 THEN 1 ELSE 0 END) AS stok_menipis,
+        SUM(CASE WHEN stock > 5 THEN 1 ELSE 0 END) AS stok_aman
+    FROM products
+";
+
+$resultRingkasanStok = mysqli_query($conn, $sqlRingkasanStok);
+
+$ringkasanStok = mysqli_fetch_assoc($resultRingkasanStok);
+
+$jumlahStokAman = (int)($ringkasanStok['stok_aman'] ?? 0);
+$jumlahStokMenipis = (int)($ringkasanStok['stok_menipis'] ?? 0);
+$jumlahStokHabis = (int)($ringkasanStok['stok_habis'] ?? 0);
+
 ?>
 
 <!DOCTYPE html>
@@ -766,7 +863,10 @@ $totalProduk = mysqli_num_rows($resultProduk);
             background: #FFE7E3;
             color: #DC5A4B;
         }
-
+        .stok.menipis {
+    background: #FFF3D6;
+    color: #B7791F;
+}
         .status {
             display: inline-block;
             padding: 6px 11px;
@@ -961,11 +1061,9 @@ $totalProduk = mysqli_num_rows($resultProduk);
    MENYESUAIKAN DASHBOARD
 ========================================= */
 
-/* BACKGROUND */
+/* Background utama polos */
 body {
-    background:
-        linear-gradient(rgba(239,250,244,.18), rgba(239,250,244,.18)),
-        url("../static/sembako.png") center center / cover fixed no-repeat !important;
+    background: #F1F8F6 !important;
 }
 
 .content {
@@ -1291,232 +1389,250 @@ footer {
     line-height: 1.6;
 }
 
+/* =========================================
+   SIDEBAR KELola PRODUK - SALINAN DASHBOARD
+========================================= */
 
-/* ==========================================
-   SIDEBAR FINAL - SAMA PERSIS DENGAN DASHBOARD
-========================================== */
-
-.sidebar {
-    background: linear-gradient(
-        160deg,
-        #176F68 0%,
-        #12564F 65%,
-        #104B45 100%
-    ) !important;
-
+.layout > .sidebar {
     width: 255px !important;
     min-width: 255px !important;
     flex: 0 0 255px !important;
-    min-height: 100vh;
+    background: #103B34 !important;
+    color: white !important;
     padding: 28px 17px !important;
-
-    color: #FFFFFF;
-    display: flex;
-    flex-direction: column;
-
-    box-shadow: 7px 0 25px rgba(15, 65, 57, .13);
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100vh !important;
 }
 
-/* LOGO DAN NAMA TOKO */
-
+/* LOGO DAN IDENTITAS TOKO */
 .sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 12px;
-    margin-bottom: 38px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 18px !important;
+    padding: 8px 10px 16px !important;
+    border-bottom: 1px solid rgba(255,255,255,.13) !important;
 }
 
 .brand-logo {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    background: #FFF0C5;
-    border-radius: 16px;
-
-    font-size: 25px;
-
-    box-shadow: 0 5px 13px rgba(0,0,0,.12);
+    width: 46px !important;
+    height: 46px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #E9F5D8 !important;
+    border-radius: 14px !important;
+    font-size: 23px !important;
+    flex-shrink: 0 !important;
 }
 
 .brand-info h2 {
-    color: white;
-    font-size: 19px;
-    font-weight: 900;
-    line-height: 1.3;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    margin-bottom: 0 !important;
 }
 
 .brand-info span {
-    display: inline-block;
-    margin-top: 3px;
-    color: #C5E9DF;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    display: inline-block !important;
+    margin-top: 4px !important;
+    font-size: 9px !important;
+    letter-spacing: 1.7px !important;
+    color: #B8DCCE !important;
+    font-weight: 800 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
 /* JUDUL MENU */
-
 .menu-title {
-    color: #BDE6DC;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 1.6px;
-    padding: 0 13px;
-    margin-bottom: 13px;
+    color: #91BCAF !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.5px !important;
+    padding: 0 3px !important;
+    margin-bottom: 13px !important;
+    position: static !important;
+    left: auto !important;
+    text-align: left !important;
 }
 
 /* DAFTAR MENU */
-
 .sidebar-menu {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
 }
 
 .sidebar-menu a {
-    display: flex;
-    align-items: center;
-
-    width: 100%;
-    padding: 13px 14px;
-
-    border-radius: 12px;
-    color: #E2F4EF;
-
-    font-size: 13px;
-    font-weight: 700;
-
-    text-decoration: none;
-    white-space: nowrap;
-
-    transition: .25s ease;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 13px 14px !important;
+    border-radius: 11px !important;
+    color: #D5E9E1 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    transition: .2s ease !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
-/* MENU AKTIF DAN HOVER */
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: white !important;
+}
 
-.sidebar-menu a:hover,
 .sidebar-menu a.active {
-    background: rgba(255,255,255,.19);
-    color: #FFFFFF;
-    transform: translateX(4px);
+    background: #286F5D !important;
+    color: white !important;
+    box-shadow: inset 3px 0 #B9E6C9 !important;
 }
 
-/* BAGIAN BAWAH SIDEBAR */
-
+/* TOMBOL LOGOUT */
 .sidebar-bottom {
-    margin-top: auto;
-    padding: 12px 8px 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-
-    background: transparent;
+    margin-top: auto !important;
+    padding: 12px 8px 0 !important;
+    background: transparent !important;
 }
 
-.btn-kembali {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 12px;
-
-    border-radius: 11px;
-    background: rgba(255,255,255,.16);
-    border: 1px solid rgba(255,255,255,.25);
-
-    color: white;
-    font-size: 13px;
-    font-weight: 900;
-    text-decoration: none;
-
-    transition: .2s;
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    padding: 12px !important;
+    border-radius: 11px !important;
+    color: #FFE0D5 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    transition: .2s !important;
+    text-decoration: none !important;
 }
 
-.btn-kembali:hover {
-    background: rgba(255,255,255,.28);
-    transform: translateY(-2px);
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.15) !important;
+}
+/* =================================
+   PERBAIKAN TATA LETAK KONTEN
+================================= */
+
+.layout {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    min-height: 100vh !important;
 }
 
-/* INFORMASI TOKO */
-
-.sidebar-info {
-    background: rgba(255,255,255,.13);
-    padding: 16px;
-    border-radius: 15px;
+.layout > .sidebar {
+    width: 255px !important;
+    min-width: 255px !important;
+    flex: 0 0 255px !important;
 }
 
-.sidebar-info strong {
-    display: block;
-    font-size: 13px;
-    margin-bottom: 5px;
-    color: white;
+.content {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    background: #F1F8F6 !important;
 }
 
-.sidebar-info p {
-    font-size: 11px;
-    color: #D6EFEB;
-    line-height: 1.6;
+/* RINGKASAN STOK */
+.stock-summary {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+    margin: 25px 0 !important;
+}
+
+.stock-summary-card {
+    display: flex !important;
+    align-items: center !important;
+    gap: 15px !important;
+    padding: 22px !important;
+    background: white !important;
+    border: 1px solid #E3EEE9 !important;
+    border-radius: 17px !important;
+    box-shadow: 0 5px 18px rgba(34,81,68,.06) !important;
+}
+
+.stock-summary-icon {
+    font-size: 27px !important;
+}
+
+.stock-summary-info p {
+    font-size: 13px !important;
+    color: #60766E !important;
+    margin-bottom: 5px !important;
+}
+
+.stock-summary-info h3 {
+    font-size: 25px !important;
+    font-weight: 900 !important;
+    color: #174E43 !important;
+}
+
+/* PERINGATAN STOK */
+.stock-alert {
+    padding: 20px 24px !important;
+    margin-bottom: 25px !important;
+    background: #FFF8E8 !important;
+    border: 1px solid #F1DFB5 !important;
+    border-radius: 17px !important;
+}
+
+.stock-alert.safe {
+    background: #EAF7EF !important;
+    border-color: #CDE8D5 !important;
+}
+
+.stock-alert-title {
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    color: #456B50 !important;
+    margin-bottom: 10px !important;
+}
+
+.stock-alert-list {
+    display: grid !important;
+    gap: 8px !important;
+}
+
+.stock-alert-item {
+    display: flex !important;
+    justify-content: space-between !important;
+    gap: 15px !important;
+    padding: 10px 13px !important;
+    background: rgba(255,255,255,.8) !important;
+    border-radius: 9px !important;
 }
 
 /* RESPONSIVE */
+@media (max-width: 900px) {
+    .stock-summary {
+        grid-template-columns: 1fr !important;
+    }
+}
 
 @media (max-width: 700px) {
     .layout {
         flex-direction: column !important;
     }
 
-    .sidebar {
+    .layout > .sidebar {
         width: 100% !important;
         min-width: 0 !important;
-        min-height: auto;
         flex: none !important;
     }
 
-    .sidebar-menu {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 7px;
-    }
-
-    .sidebar-menu a {
-        justify-content: center;
-        text-align: center;
-        white-space: normal;
-        padding: 11px 4px;
-        font-size: 11px;
-    }
-
-    .sidebar-menu a:hover,
-    .sidebar-menu a.active {
-        transform: none;
+    .content {
+        width: 100% !important;
+        padding: 20px 15px !important;
     }
 }
-/* MEMPERBAIKI POSISI SIDEBAR DAN KONTEN */
-body .layout {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: stretch;
-    min-height: 100vh;
-    width: 100%;
-}
-
-body .layout > .sidebar {
-    flex: 0 0 255px !important;
-    width: 255px !important;
-}
-
-body .layout > .content {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-}
-
     </style>
 </head>
 
@@ -1525,7 +1641,7 @@ body .layout > .content {
 <div class="layout">
 
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<aside class="sidebar" style="background: #103B34 !important;">
 
     <!-- LOGO -->
     <div class="sidebar-brand">
@@ -1536,26 +1652,26 @@ body .layout > .content {
         </div>
     </div>
 
-    <!-- MENU -->
-    <div class="sidebar-menu">
-        <div class="menu-title">MENU UTAMA</div>
+  <!-- MENU -->
+<div class="menu-title">MENU UTAMA</div>
 
-        <a href="dashboard.php">▦ Dashboard</a>
-        <a href="produk.php" class="active">📦 Kelola Produk</a>
-        <a href="kategori.php">🏷️ Kelola Kategori</a>
-        <a href="pesanan.php">🛍️ Kelola Pesanan</a>
-        <a href="pelanggan.php">👥 Data Pelanggan</a>
-        <a href="laporan.php">📊 Laporan Penjualan</a>
-        <a href="../index.php">🛒 Kembali ke Toko</a>
-    </div>
+<nav class="sidebar-menu">
+    <a href="dashboard.php">▦ Dashboard</a>
+    <a href="produk.php" class="active">📦 Kelola Produk</a>
+    <a href="riwayat-stok.php">📋 Riwayat Stok</a>
+    <a href="kategori.php">🏷️ Kelola Kategori</a>
+    <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+    <a href="pelanggan.php">👥 Data Pelanggan</a>
+    <a href="laporan.php">📊 Laporan Penjualan</a>
+    <a href="../index.php">🛒 Kembali ke Toko</a>
+</nav>
 
-    <!-- INFORMASI TOKO -->
-    <div class="sidebar-bottom">
-        <div class="sidebar-info">
-            <strong>🌱 SembakoKita</strong>
-            <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
-        </div>
-    </div>
+   <!-- LOGOUT -->
+<div class="sidebar-bottom">
+    <a href="logout.php" class="logout-link">
+        🚪 Logout
+    </a>
+</div>
 
 </aside>
     
@@ -1732,6 +1848,116 @@ body .layout > .content {
 
         </section>
 
+<!-- RINGKASAN STOK PRODUK -->
+<section class="stock-summary">
+
+    <div class="stock-summary-card stock-safe">
+        <div class="stock-summary-icon">📦</div>
+        <div class="stock-summary-info">
+            <p>Stok Aman</p>
+            <h3><?= $jumlahStokAman ?></h3>
+        </div>
+    </div>
+
+    <div class="stock-summary-card stock-low">
+        <div class="stock-summary-icon">⚠️</div>
+        <div class="stock-summary-info">
+            <p>Stok Menipis</p>
+            <h3><?= $jumlahStokMenipis ?></h3>
+        </div>
+    </div>
+
+    <div class="stock-summary-card stock-empty">
+        <div class="stock-summary-icon">🚨</div>
+        <div class="stock-summary-info">
+            <p>Stok Habis</p>
+            <h3><?= $jumlahStokHabis ?></h3>
+        </div>
+    </div>
+
+</section>
+
+<?php
+// Ambil produk yang stoknya menipis atau habis
+$sqlProdukPerluRestok = "
+    SELECT id, name, stock
+    FROM products
+    WHERE stock <= 5
+    ORDER BY stock ASC, name ASC
+";
+
+$resultProdukPerluRestok = mysqli_query(
+    $conn,
+    $sqlProdukPerluRestok
+);
+
+$produkPerluRestok = [];
+
+if ($resultProdukPerluRestok) {
+    while ($produkRestok = mysqli_fetch_assoc($resultProdukPerluRestok)) {
+        $produkPerluRestok[] = $produkRestok;
+    }
+}
+?>
+
+<?php if (count($produkPerluRestok) > 0): ?>
+
+    <section class="stock-alert">
+
+        <div class="stock-alert-title">
+            ⚠️ Peringatan Persediaan Produk
+        </div>
+
+        <p style="font-size:13px; color:#7C6A45; margin-bottom:12px;">
+            Terdapat <?= count($produkPerluRestok) ?>
+            produk yang membutuhkan perhatian.
+            Segera lakukan pengisian stok.
+        </p>
+
+        <div class="stock-alert-list">
+
+            <?php foreach ($produkPerluRestok as $produkRestok): ?>
+
+                <div class="stock-alert-item">
+
+                    <span>
+                        <?= e($produkRestok['name']) ?>
+                    </span>
+
+                    <strong>
+                        <?php if ((int)$produkRestok['stock'] <= 0): ?>
+                            HABIS
+                        <?php else: ?>
+                            Sisa <?= (int)$produkRestok['stock'] ?> unit
+                        <?php endif; ?>
+                    </strong>
+
+                </div>
+
+            <?php endforeach; ?>
+
+        </div>
+
+    </section>
+
+<?php else: ?>
+
+    <section class="stock-alert safe">
+
+        <div class="stock-alert-title">
+            <span>✓</span>
+            Persediaan Produk Aman
+        </div>
+
+        <p class="stock-alert-empty">
+            Saat ini tidak ada produk dengan stok menipis atau habis.
+            Semua persediaan berada di atas batas minimum.
+        </p>
+
+    </section>
+
+<?php endif; ?>
+
         <!-- DAFTAR PRODUK -->
 <section class="toolbar">
 
@@ -1783,7 +2009,9 @@ body .layout > .content {
                                     $classStatus = 'nonaktif';
                                 }
 
-                                $stokHabis = (int)$p['stock'] <= 0;
+                                $jumlahStok = (int)$p['stock'];
+                                $stokHabis = $jumlahStok <= 0;
+                                $stokMenipis = $jumlahStok > 0 && $jumlahStok <= 5;
                             ?>
 
                             <tr>
@@ -1814,10 +2042,18 @@ body .layout > .content {
                                 </td>
 
                                 <td>
-                                    <span class="stok <?= $stokHabis ? 'habis' : '' ?>">
-                                        <?= (int)$p['stock'] ?>
-                                    </span>
-                                </td>
+    <span class="stok <?= $stokHabis ? 'habis' : ($stokMenipis ? 'menipis' : '') ?>">
+        <?= $jumlahStok ?>
+
+        <?php if ($stokHabis): ?>
+            - Habis
+        <?php elseif ($stokMenipis): ?>
+            - Menipis
+        <?php else: ?>
+            - Aman
+        <?php endif; ?>
+    </span>
+</td>
 
                                 <td>
                                     <span class="status <?= $classStatus ?>">

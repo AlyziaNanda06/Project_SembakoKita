@@ -1,9 +1,11 @@
-
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
+
 require_once __DIR__ . '/koneksi.php';
 
-// Membuat token keamanan
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -16,18 +18,25 @@ function rupiah($angka) {
     return 'Rp ' . number_format((float)$angka, 0, ',', '.');
 }
 
-// Pastikan keranjang tersedia
-if (!isset($_SESSION['keranjang']) || !is_array($_SESSION['keranjang'])) {
-    $_SESSION['keranjang'] = [];
-}
 
 // Proses tambah, ubah, dan hapus produk
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    // Pastikan keranjang tersedia
+    if (!isset($_SESSION['keranjang']) || !is_array($_SESSION['keranjang'])) {
+        $_SESSION['keranjang'] = [];
+    }
+
     // Validasi CSRF
     $token = $_POST['csrf_token'] ?? '';
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
 
-    if (!hash_equals($_SESSION['csrf_token'], $token)) {
+    if (
+        !is_string($token) ||
+        !is_string($sessionToken) ||
+        $sessionToken === '' ||
+        !hash_equals($sessionToken, $token)
+    ) {
         http_response_code(403);
         exit('Permintaan tidak valid. Silakan muat ulang halaman.');
     }

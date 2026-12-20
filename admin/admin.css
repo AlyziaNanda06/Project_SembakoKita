@@ -31,6 +31,8 @@ body {
     min-height: 100vh;
     font-family: 'Nunito Sans', sans-serif;
     color: var(--text);
+    background: #F4F8F7 !important;
+    background-image: none !important;
 
     /* Background gambar SembakoKita */
     background-color: var(--background);
@@ -518,14 +520,10 @@ body {
     }
 }
 
-/* BACKGROUND GAMBAR ADMIN */
+/* BACKGROUND ADMIN TANPA GAMBAR */
 body {
-    background:
-        linear-gradient(
-            rgba(255, 255, 255, 0.45),
-            rgba(255, 255, 255, 0.45)
-        ),
-        url("../static/sembako.png") center center / cover no-repeat fixed !important;
+    background: #F4F8F7 !important;
+    background-image: none !important;
 }
 /* SIDEBAR BOTTOM */
 .sidebar-bottom {

@@ -1,5 +1,6 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
     session_start();
 }
 
@@ -147,6 +148,18 @@ function e($teks) {
 
         <div class="hp-category-grid">
             <?php if ($resultKategori && mysqli_num_rows($resultKategori) > 0): ?>
+                <a href="produk.php" class="hp-category-card">
+    <div class="hp-category-photo">
+        <img src="uploads/kategori/semua-produk.png"
+             alt="Semua Produk SembakoKita"
+             loading="lazy">
+        <span class="hp-category-go">↗</span>
+    </div>
+    <div class="hp-category-label">
+        <h3>Semua Produk</h3>
+        <span>Jelajahi</span>
+    </div>
+</a>
                 <?php while ($kategori = mysqli_fetch_assoc($resultKategori)): ?>
                     <a href="kategori.php?slug=<?= urlencode($kategori['slug']) ?>" class="hp-category-card">
                         <div class="hp-category-photo">

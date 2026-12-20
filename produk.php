@@ -1,5 +1,6 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
     session_start();
 }
 require_once "koneksi.php";
@@ -91,42 +92,148 @@ $totalProduk = mysqli_num_rows($resultProduk);
     <meta name="theme-color" content="#a9d5f7">
     <title>Produk | SembakoKita</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/home-premium.css">
     <style>
-        .sk-products-page { background:#f5f8fb; color:#173b59; min-height:100vh; }
+         .sk-products-page { background:#f5f8fb; color:#173b59; min-height:100vh; }
         .sk-catalog-wrap { width:min(1240px,94%); margin:30px auto 65px; }
-        .sk-catalog-hero {
-            display:flex; justify-content:space-between; align-items:center; gap:25px;
-            padding:34px 5%; border-radius:22px; overflow:hidden;
-            background:linear-gradient(110deg,#e9f5fc 0%,#d9efff 65%,#c3e5fa 100%);
-            box-shadow:0 5px 18px rgba(17,64,95,.07);
-        }
-        .sk-catalog-hero-copy { max-width:700px; }
-        .sk-catalog-kicker { display:inline-block; margin-bottom:12px; padding:7px 12px;
-            border-radius:20px; background:#fff; color:#0879b7; font-size:10px;
-            font-weight:900; letter-spacing:1px; }
-        .sk-catalog-hero h1 { margin:0 0 10px; color:#123c59; font-size:clamp(28px,4vw,40px);
-            line-height:1.2; font-weight:900; }
-        .sk-catalog-hero h1 span { color:#0784c4; }
-        .sk-catalog-hero p { max-width:600px; color:#4b6d82; font-size:14px; }
-        .sk-catalog-hero-art { flex:0 0 170px; width:170px; height:150px; display:grid;
-            place-items:center; border-radius:50%; background:rgba(255,255,255,.6); font-size:76px; }
+ .sk-catalog-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 30px;
+    padding: 34px 5%;
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(110deg,#e9f5fc 0%,#d9efff 65%,#c3e5fa 100%);
+    box-shadow: 0 5px 18px rgba(17,64,95,.07);
+}
+
+.sk-catalog-hero-copy {
+    flex: 1;
+    max-width: 55%;
+}
+
+.sk-catalog-kicker {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 9px 16px;
+    border: 1px solid #d5eafa;
+    border-radius: 30px;
+    background: #ffffff;
+    color: #0784bd;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+    box-shadow: 0 4px 12px rgba(20,100,150,.06);
+}
+
+.sk-catalog-hero h1 {
+    margin: 0 0 17px;
+    color: #123c59;
+    font-size: clamp(34px, 3.5vw, 44px);
+    line-height: 1.2;
+    letter-spacing: -1.2px;
+    font-weight: 900;
+}
+
+.sk-catalog-hero h1 span {
+    color: #078bc7;
+}
+
+.sk-catalog-hero p {
+    max-width: 520px;
+    margin: 0;
+    color: #617f92;
+    font-size: 14px;
+    line-height: 1.8;
+    font-weight: 400;
+}
+
+
+.sk-catalog-hero-art {
+    flex: 0 0 42%;
+    width: 42%;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 22px;
+    background: transparent;
+}
+
+.sk-catalog-hero-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 18px;
+}
         .sk-catalog-section { margin-top:38px; }
         .sk-catalog-heading { display:flex; justify-content:space-between; align-items:end;
             gap:18px; margin-bottom:18px; }
         .sk-catalog-heading h2 { margin-top:4px; color:#123c59; font-size:25px; font-weight:900; }
         .sk-catalog-heading p { color:#718899; font-size:12px; }
         .sk-catalog-eyebrow { color:#0782bd; font-size:10px; font-weight:900; letter-spacing:1.3px; }
-        .sk-category-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; }
-        .sk-category-tile { min-width:0; display:flex; align-items:center; gap:12px; padding:12px;
-            border:1px solid #e5edf3; border-radius:16px; background:#fff; color:#173b59;
-            box-shadow:0 4px 14px rgba(15,60,90,.04); transition:.2s ease; }
-        .sk-category-tile:hover,.sk-category-tile.is-active { transform:translateY(-3px);
-            border-color:#91cdeb; background:#f8fcff; }
-        .sk-category-tile-icon { width:48px; height:48px; flex:0 0 48px; display:grid;
-            place-items:center; overflow:hidden; border-radius:12px; background:#eaf5fc; font-size:24px; }
-        .sk-category-tile-icon img { width:100%; height:100%; object-fit:cover; }
-        .sk-category-tile strong { font-size:12px; line-height:1.35; }
-        .sk-category-tile small { display:block; margin-top:3px; color:#0782bd; font-size:10px; }
+        .sk-category-tiles {
+             display:grid;
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:18px;
+        }
+        .sk-category-tile {
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            align-items:stretch;
+            gap:12px;
+            padding:12px;
+            border:1px solid #e5edf3;
+            border-radius:20px;
+            background:#fff;
+            color:#173b59;
+            box-shadow:0 5px 16px rgba(15,60,90,.05);
+            transition:.2s ease;
+            text-decoration:none;
+        }
+        .sk-category-tile:hover,
+        .sk-category-tile.is-active {
+            transform:translateY(-4px);
+            border-color:#91cdeb;
+            background:#f8fcff;
+            box-shadow:0 10px 22px rgba(15,60,90,.10);
+        }
+        .sk-category-tile-icon {
+            width:100%;
+            height:155px;
+            flex:0 0 155px;
+            display:grid;
+            place-items:center;
+            overflow:hidden;
+            border-radius:14px;
+            background:#eaf5fc;
+            font-size:48px;
+        }
+        .sk-category-tile-icon img {
+            display:block;
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+        .sk-category-tile strong {
+            display:block;
+            padding:2px 4px 5px;
+            font-size:13px;
+            line-height:1.4;
+        }
+          .sk-category-tile small {
+            display:block;
+            margin-top:5px;
+            color:#0782bd;
+            font-size:10px;
+            font-weight:700;
+        }
         .sk-catalog-layout { display:grid; grid-template-columns:245px minmax(0,1fr); gap:22px; align-items:start; }
         .sk-filter-panel,.sk-catalog-toolbar { border:1px solid #e5edf3; border-radius:18px; background:#fff;
             box-shadow:0 4px 15px rgba(15,60,90,.04); }
@@ -144,7 +251,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
         .sk-filter-note { margin-top:20px; padding:14px; border-radius:13px; background:#edf7fd; }
         .sk-filter-note strong { color:#123c59; font-size:12px; }
         .sk-filter-note p { margin-top:4px; color:#647f91; font-size:11px; }
-        .sk-catalog-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px;
+          .sk-catalog-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px;
             padding:15px 18px; margin-bottom:16px; }
         .sk-catalog-toolbar h3 { color:#123c59; font-size:16px; font-weight:900; }
         .sk-catalog-toolbar p { margin-top:3px; color:#718899; font-size:11px; }
@@ -173,7 +280,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
         .sk-catalog-product-category { color:#0784bd; font-size:9px; font-weight:900; letter-spacing:.5px; text-transform:uppercase; }
         .sk-catalog-product-info h3 { min-height:42px; margin:6px 0 9px; color:#233e54; font-size:13px; line-height:1.45; font-weight:900; }
         .sk-catalog-product-info h3 a:hover { color:#0784c4; }
-        .sk-catalog-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:7px; }
+           .sk-catalog-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:7px; }
         .sk-catalog-price strong { color:#087bb5; font-size:17px; font-weight:900; }
         .sk-catalog-price del { color:#8999a4; font-size:10px; }
         .sk-catalog-stock { margin:9px 0 12px; font-size:10px; font-weight:800; }
@@ -192,15 +299,21 @@ $totalProduk = mysqli_num_rows($resultProduk);
         .sk-catalog-empty h3 { margin:9px 0 4px; color:#123c59; }
         .sk-catalog-empty p { color:#718899; font-size:12px; }
         @media(max-width:1000px) {
-            .sk-category-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .sk-category-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
             .sk-catalog-layout { grid-template-columns:210px minmax(0,1fr); gap:15px; }
             .sk-catalog-products { grid-template-columns:repeat(2,minmax(0,1fr)); }
         }
         @media(max-width:720px) {
             .sk-catalog-wrap { margin-top:18px; }
             .sk-catalog-hero { padding:25px 22px; }
-            .sk-catalog-hero-art { display:none; }
-            .sk-catalog-hero h1 { font-size:29px; }
+            .sk-catalog-hero-art {
+    display: flex;
+    flex: none;
+    width: 100%;
+    height: 190px;
+    margin-top: 18px;
+}
+              .sk-catalog-hero h1 { font-size:29px; }
             .sk-catalog-heading h2 { font-size:21px; }
             .sk-catalog-layout { grid-template-columns:1fr; }
             .sk-filter-panel { padding:16px; }
@@ -211,10 +324,10 @@ $totalProduk = mysqli_num_rows($resultProduk);
             .sk-catalog-price strong { font-size:14px; }
         }
         @media(max-width:480px) {
-            .sk-category-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-            .sk-category-tile { gap:8px; padding:9px; }
-            .sk-category-tile-icon { width:38px; height:38px; flex-basis:38px; font-size:19px; }
-            .sk-category-tile strong { font-size:10px; }
+            .sk-category-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            .sk-category-tile { gap:9px; padding:9px; border-radius:15px; }
+            .sk-category-tile-icon { width:100%; height:115px; flex-basis:115px; font-size:36px; }
+            .sk-category-tile strong { font-size:11px; }
             .sk-catalog-toolbar { padding:12px; }
             .sk-catalog-product-photo { height:125px; }
             .sk-catalog-product-info { padding:9px; }
@@ -225,7 +338,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
 <body class="sk-home sk-products-page">
 <header class="sk-header">
     <div class="sk-header-main">
-        <div class="sk-header-inner">
+           <div class="sk-header-inner">
             <a href="index.php" class="sk-brand" aria-label="SembakoKita Beranda">
                 <span class="sk-brand-icon">🛒</span>
                 <span class="sk-brand-name">Sembako<span>Kita</span><small>Belanja mudah, kebutuhan lengkap</small></span>
@@ -254,7 +367,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
                             <a href="admin/login.php">🛡️ Masuk sebagai Admin</a>
                             <a href="register.php">✚ Buat Akun</a>
                         </div>
-                    </div>
+                     </div>
                 <?php endif; ?>
             </div>
         </div>
@@ -268,33 +381,67 @@ $totalProduk = mysqli_num_rows($resultProduk);
         </div>
     </nav>
 </header>
-
 <main class="sk-catalog-wrap">
-    <section class="sk-catalog-hero">
-        <div class="sk-catalog-hero-copy">
-            <span class="sk-catalog-kicker">🛍️ KATALOG SEMBAKOKITA</span>
-            <h1>Temukan kebutuhan,<br><span>belanja jadi praktis.</span></h1>
-            <p>Pilih kebutuhan rumah tangga favoritmu. Harga dan ketersediaan produk ditampilkan dengan jelas.</p>
-        </div>
-        <div class="sk-catalog-hero-art" aria-hidden="true">🛒</div>
-    </section>
+   
+<section class="sk-catalog-hero">
+    <div class="sk-catalog-hero-copy">
+        <span class="sk-catalog-kicker">🛍️ KATALOG SEMBAKOKITA</span>
 
-    <section class="sk-catalog-section" id="kategori">
-        <div class="sk-catalog-heading">
-            <div><span class="sk-catalog-eyebrow">PILIH SESUAI KEBUTUHAN</span><h2>Belanja berdasarkan kategori</h2></div>
+        <h1>
+            Temukan kebutuhan,<br>
+            <span>belanja jadi praktis.</span>
+        </h1>
+
+        <p>
+            Pilih kebutuhan rumah tangga favoritmu.
+            Harga dan ketersediaan produk ditampilkan dengan jelas.
+        
+        </p>
+    </div>
+
+    <div class="sk-catalog-hero-art">
+        <img src="uploads/kategori/semua-produk.png"
+             alt="Berbagai produk kebutuhan SembakoKita">
+    </div>
+</section>
+
+    <section class="hp-section" id="kategori">
+        <div class="hp-section-heading">
+            <div>
+                <span class="hp-eyebrow">PILIH SESUAI KEBUTUHAN</span>
+                <h2>Belanja berdasarkan kategori</h2>
+                <p>Temukan kebutuhanmu dengan lebih cepat.</p>
+            </div>
         </div>
-        <div class="sk-category-tiles">
-            <a href="produk.php" class="sk-category-tile <?= $kategori_id === 0 ? 'is-active' : '' ?>">
-                <span class="sk-category-tile-icon">🛍️</span><strong>Semua Produk<small>Lihat katalog</small></strong>
-            </a>
+
+        <div class="hp-category-grid">
+            <a href="produk.php" class="hp-category-card">
+    <div class="hp-category-photo">
+        <img src="uploads/kategori/semua-produk.png"
+             alt="Semua Produk SembakoKita"
+             loading="lazy">
+        <span class="hp-category-go">↗</span>
+    </div>
+    <div class="hp-category-label">
+        <h3>Semua Produk</h3>
+        <span>Jelajahi</span>
+    </div>
+</a>
+
             <?php foreach ($kategoriList as $kat): ?>
-                <a href="produk.php?kategori=<?= (int)$kat['id'] ?>" class="sk-category-tile <?= $kategori_id === (int)$kat['id'] ? 'is-active' : '' ?>">
-                    <span class="sk-category-tile-icon">
+                <a href="produk.php?kategori=<?= (int)$kat['id'] ?>" class="hp-category-card">
+                    <div class="hp-category-photo">
                         <?php if (!empty($kat['image'])): ?>
-                            <img src="<?= e($kat['image']) ?>" alt="<?= e($kat['name']) ?>" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='<?= ikonKategori($kat['name']) ?>';">
-                        <?php else: ?><?= ikonKategori($kat['name']) ?><?php endif; ?>
-                    </span>
-                    <strong><?= e($kat['name']) ?><small>Jelajahi kategori</small></strong>
+                            <img src="<?= e($kat['image']) ?>" alt="<?= e($kat['name']) ?>" loading="lazy"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+                        <?php endif; ?>
+                        <span class="hp-category-fallback" <?= !empty($kat['image']) ? 'style="display:none"' : '' ?>><?= ikonKategori($kat['name']) ?></span>
+                        <span class="hp-category-go">↗</span>
+                    </div>
+                    <div class="hp-category-label">
+                        <h3><?= e($kat['name']) ?></h3>
+                        <span>Jelajahi</span>
+                    </div>
                 </a>
             <?php endforeach; ?>
         </div>
@@ -302,7 +449,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
 
     <section class="sk-catalog-section" id="katalog">
         <div class="sk-catalog-heading">
-            <div><span class="sk-catalog-eyebrow">PILIHAN UNTUKMU</span><h2>Jelajahi produk</h2><p>Temukan produk yang kamu butuhkan hari ini.</p></div>
+             <div><span class="sk-catalog-eyebrow">PILIHAN UNTUKMU</span><h2>Jelajahi produk</h2><p>Temukan produk yang kamu butuhkan hari ini.</p></div>
         </div>
         <div class="sk-catalog-layout">
             <aside class="sk-filter-panel">
@@ -322,8 +469,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
                 </form>
                 <div class="sk-filter-note"><strong>💙 Belanja lebih nyaman</strong><p>Periksa harga dan stok sebelum menambahkan produk ke keranjang.</p></div>
             </aside>
-
-            <div>
+         <div>
                 <div class="sk-catalog-toolbar">
                     <div><h3><?= $cari !== '' ? 'Hasil pencarian' : 'Semua produk' ?></h3><p>Ditemukan <strong><?= $totalProduk ?></strong> produk</p></div>
                     <?php if ($cari !== '' || $kategori_id > 0): ?><a class="sk-clear-filter" href="produk.php">Hapus filter ✕</a><?php endif; ?>
@@ -345,7 +491,7 @@ $totalProduk = mysqli_num_rows($resultProduk);
                                     <?php if ($adaDiskon): ?><span class="sk-catalog-discount">HEMAT <?= $persenDiskon ?>%</span><?php endif; ?>
                                 </a>
                                 <div class="sk-catalog-product-info">
-                                    <span class="sk-catalog-product-category"><?= e($produk['category_name'] ?? 'Produk') ?></span>
+                                          <span class="sk-catalog-product-category"><?= e($produk['category_name'] ?? 'Produk') ?></span>
                                     <h3><a href="detail-produk.php?id=<?= (int)$produk['id'] ?>"><?= e($produk['name']) ?></a></h3>
                                     <div class="sk-catalog-price"><strong><?= rupiah($hargaFinal) ?></strong><?php if ($adaDiskon): ?><del><?= rupiah($harga) ?></del><?php endif; ?></div>
                                     <p class="sk-catalog-stock <?= $stok > 0 ? 'ok' : 'empty' ?>"><?= $stok > 0 ? '● Stok tersedia: ' . $stok : '● Stok habis' ?></p>
@@ -370,7 +516,6 @@ $totalProduk = mysqli_num_rows($resultProduk);
         </div>
     </section>
 </main>
-
 <footer class="sk-footer">
     <div class="sk-footer-content">
         <div class="sk-footer-about"><a href="index.php" class="sk-footer-brand">🛒 Sembako<span>Kita</span></a><p>Teman belanja kebutuhan harian untuk rumah tangga Indonesia.</p></div>
