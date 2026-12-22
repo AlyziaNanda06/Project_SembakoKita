@@ -6,3 +6,6 @@ midtrans-config.php
 /uploads/bukti-pembayaran/*.jpeg
 /uploads/bukti-pembayaran/*.png
 /uploads/bukti-pembayaran/*.webp
+
+# Composer dependencies
+/vendor/
