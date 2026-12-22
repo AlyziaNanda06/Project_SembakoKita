@@ -1,3 +1,4 @@
+
 <?php
 session_name("SEMBAKOKITA_ADMIN");
 session_start();
@@ -62,133 +63,192 @@ if (empty($_SESSION["admin_csrf_token"])) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
 
     <style>
         * {
             box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            margin: 0;
             font-family: 'Nunito Sans', sans-serif;
             background: #F1F8F6;
             color: #263B3B;
         }
 
-        /* SIDEBAR */
-
-        .sidebar {
-            width: 260px;
-            height: 100vh;
-            background: #187D79;
-            position: fixed;
-            left: 0;
-            top: 0;
-            padding: 25px 20px;
-            display: flex;
-            flex-direction: column;
-            color: white;
-            z-index: 100;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 38px;
-        }
-
-        .brand-icon {
-            width: 45px;
-            height: 45px;
-            background: white;
-            color: #187D79;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 23px;
-        }
-
-        .brand h2 {
-            font-size: 19px;
-            margin: 0;
-            font-weight: 900;
-        }
-
-        .brand span {
-            font-size: 10px;
-            letter-spacing: 2px;
-            opacity: .8;
-        }
-
-        .menu-label {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            opacity: .7;
-            margin-bottom: 13px;
-        }
-
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            padding: 13px 14px;
-            color: white;
+        a {
             text-decoration: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            transition: .2s;
         }
 
-        .menu a:hover {
-            background: rgba(255,255,255,.13);
-        }
+        /* SIDEBAR - STANDAR DASHBOARD */
+.layout {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    width: 100%;
+    min-height: 100vh;
+}
 
-        .menu a.active {
-            background: white;
-            color: #187D79;
-        }
+.sidebar {
+    width: 255px;
+    min-width: 255px;
+    flex: 0 0 255px;
+    min-height: 100vh;
+    background: #103B34;
+    color: white;
+    padding: 28px 17px;
+    display: flex;
+    flex-direction: column;
+}
 
-        .menu-icon {
-            width: 22px;
-            text-align: center;
-            font-size: 17px;
-        }
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 8px 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.13);
+}
 
-        .sidebar-bottom {
-            margin-top: auto;
-            padding: 16px;
-            background: rgba(255,255,255,.12);
-            border-radius: 12px;
-        }
+.brand-logo {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E9F5D8;
+    border-radius: 14px;
+    font-size: 23px;
+    flex-shrink: 0;
+}
 
-        .sidebar-bottom strong {
-            font-size: 13px;
-        }
+.brand-info h2 {
+    margin: 0;
+    color: white;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.2;
+}
 
-        .sidebar-bottom p {
-            font-size: 11px;
-            line-height: 1.6;
-            margin-bottom: 0;
-            opacity: .8;
-        }
+.brand-info span {
+    display: inline-block;
+    margin-top: 4px;
+    color: #B8DCCE;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
 
-        /* MAIN CONTENT */
+.menu-title {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 13px !important;
+    margin: 0 0 13px !important;
+    color: #91BCAF !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.5px !important;
+    line-height: 1.5 !important;
+    text-align: left !important;
+}
 
-        .main {
-            margin-left: 260px;
-            padding: 35px;
-            min-height: 100vh;
-        }
+.sidebar-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+.sidebar-menu a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border-radius: 11px !important;
+    color: #D5E9E1 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    line-height: normal !important;
+    transition: .2s ease !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: white !important;
+}
+
+.sidebar-menu a.active {
+    background: #286F5D !important;
+    color: white !important;
+    box-shadow: inset 3px 0 #B9E6C9 !important;
+}
+
+.menu-icon {
+    width: 25px !important;
+    min-width: 25px !important;
+    font-size: 19px !important;
+    text-align: center !important;
+    flex-shrink: 0 !important;
+}
+
+.sidebar-bottom {
+    margin-top: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+.sidebar-bottom form {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.sidebar-bottom .logout-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #FFE0D5 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-align: left !important;
+    cursor: pointer;
+    transform: none !important;
+}
+
+.sidebar-bottom .logout-btn:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: white !important;
+}
+
+        /* =====================================
+           MAIN CONTENT
+        ===================================== */
+
+       .main {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 32px 38px;
+    min-height: 100vh;
+    background: #F1F8F6;
+}
 
         .page-header {
             display: flex;
@@ -212,6 +272,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             font-size: 14px;
         }
 
+        /* TOMBOL */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -225,6 +286,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             border: none;
             cursor: pointer;
             transition: .2s;
+            font-family: inherit;
         }
 
         .btn-back {
@@ -245,6 +307,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             background: #126762;
         }
 
+        /* KARTU FORM */
         .card {
             background: white;
             padding: 28px;
@@ -273,6 +336,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             align-items: center;
             justify-content: center;
             font-size: 21px;
+            flex-shrink: 0;
         }
 
         .card-header h2 {
@@ -287,6 +351,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             font-size: 12px;
         }
 
+        /* FORM */
         .field {
             margin-bottom: 21px;
         }
@@ -329,6 +394,7 @@ if (empty($_SESSION["admin_csrf_token"])) {
             resize: vertical;
         }
 
+        /* AKSI FORM */
         .form-actions {
             display: flex;
             justify-content: flex-end;
@@ -338,194 +404,198 @@ if (empty($_SESSION["admin_csrf_token"])) {
             margin-top: 25px;
         }
 
-        @media (max-width: 900px) {
-            .sidebar {
-                width: 220px;
-            }
+        /* =====================================
+           RESPONSIVE
+        ===================================== */
 
-            .main {
-                margin-left: 220px;
-                padding: 25px;
-            }
-        }
+       @media (max-width: 850px) {
+    .layout {
+        flex-direction: column;
+    }
 
-        @media (max-width: 650px) {
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-                padding: 18px;
-            }
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+        flex: none;
+        min-height: auto;
+        padding: 18px;
+    }
 
-            .brand {
-                margin-bottom: 20px;
-            }
+    .sidebar-bottom {
+        display: none;
+    }
 
-            .menu {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-            .menu a {
-                font-size: 12px;
-                padding: 11px 9px;
-            }
+    .main {
+        width: 100%;
+        padding: 22px;
+    }
+}
 
-            .sidebar-bottom {
-                display: none;
-            }
+@media (max-width: 600px) {
+    .main {
+        padding: 16px;
+    }
 
-            .main {
-                margin-left: 0;
-                padding: 20px 14px;
-            }
+    .page-header h1 {
+        font-size: 23px;
+    }
 
-            .page-header h1 {
-                font-size: 23px;
-            }
+    .card {
+        padding: 19px;
+    }
 
-            .card {
-                padding: 19px;
-            }
+    .form-actions {
+        flex-direction: column-reverse;
+    }
 
-            .form-actions {
-                flex-direction: column-reverse;
-            }
-
-            .form-actions .btn {
-                width: 100%;
-            }
-        }
+    .form-actions .btn {
+        width: 100%;
+    }
+}
     </style>
 </head>
 
 <body>
 
-<!-- SIDEBAR -->
-<aside class="sidebar">
+<div class="layout">
 
-    <div class="brand">
-        <div class="brand-icon">🛒</div>
-        <div>
-            <h2>SembakoKita</h2>
-            <span>ADMIN PANEL</span>
-        </div>
-    </div>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <div class="menu-label">MENU UTAMA</div>
+        <div class="sidebar-brand">
+            <div class="brand-logo">🛒</div>
 
-    <nav class="menu">
-        <a href="dashboard.php">
-            <span class="menu-icon">▦</span>
-            Dashboard
-        </a>
-
-        <a href="produk.php">
-            <span class="menu-icon">📦</span>
-            Kelola Produk
-        </a>
-
-        <a href="kategori.php" class="active">
-            <span class="menu-icon">🏷️</span>
-            Kelola Kategori
-        </a>
-
-        <a href="pesanan.php">
-            <span class="menu-icon">🛍️</span>
-            Kelola Pesanan
-        </a>
-
-        <a href="../index.php">
-            <span class="menu-icon">🌐</span>
-            Lihat Website
-        </a>
-    </nav>
-
-    <div class="sidebar-bottom">
-        <strong>🌱 SembakoKita</strong>
-        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
-    </div>
-
-</aside>
-
-<!-- MAIN CONTENT -->
-<main class="main">
-
-    <div class="page-header">
-        <div>
-            <h1>Edit Kategori</h1>
-            <p>Perbarui informasi kategori produk SembakoKita.</p>
-        </div>
-
-        <a href="kategori.php" class="btn btn-back">
-            ← Kembali ke Kategori
-        </a>
-    </div>
-
-    <section class="card">
-
-        <div class="card-header">
-            <div class="section-icon">🏷️</div>
-            <div>
-                <h2>Formulir Edit Kategori</h2>
-                <p>Ubah nama dan deskripsi kategori, lalu simpan perubahan.</p>
+            <div class="brand-info">
+                <h2>SembakoKita</h2>
+                <span>ADMIN PANEL</span>
             </div>
         </div>
 
-        <form action="../proses/edit-kategori.php" method="POST">
+        <div class="menu-title">MENU UTAMA</div>
 
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?= e($_SESSION["admin_csrf_token"]) ?>"
-            >
+        <nav class="sidebar-menu">
+    <a href="dashboard.php">▦ Dashboard</a>
+    <a href="produk.php">📦 Kelola Produk</a>
+    <a href="riwayat-stok.php">📋 Riwayat Stok</a>
+    <a href="kategori.php">🏷️ Kelola Kategori</a>
+    <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+    <a href="pelanggan.php">👥 Data Pelanggan</a>
+    <a href="laporan.php">📊 Laporan Penjualan</a>
+    <a href="../index.php">🛒 Kembali ke Toko</a>
+</nav>
 
-            <input
-                type="hidden"
-                name="id"
-                value="<?= (int)$kategori["id"] ?>"
-            >
+        <div class="sidebar-bottom">
+    <form action="logout.php" method="POST">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+        >
+        <button type="submit" class="logout-btn">
+            🚪 Logout
+        </button>
+    </form>
+</div>
 
-            <div class="field">
-                <label for="name">
-                    Nama Kategori <span class="required">*</span>
-                </label>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <div class="page-header">
+
+            <div>
+                <h1>Edit Kategori</h1>
+                <p>Perbarui informasi kategori produk SembakoKita.</p>
+            </div>
+
+            <a href="kategori.php" class="btn btn-back">
+                ← Kembali ke Kategori
+            </a>
+
+        </div>
+
+        <section class="card">
+
+            <div class="card-header">
+
+                <div class="section-icon">🏷️</div>
+
+                <div>
+                    <h2>Formulir Edit Kategori</h2>
+                    <p>Ubah nama dan deskripsi kategori, lalu simpan perubahan.</p>
+                </div>
+
+            </div>
+
+            <form action="../proses/edit-kategori.php" method="POST">
 
                 <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    maxlength="100"
-                    value="<?= e($kategori["name"]) ?>"
-                    placeholder="Masukkan nama kategori"
-                    required
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
                 >
-            </div>
 
-            <div class="field">
-                <label for="description">Deskripsi Kategori</label>
+                <input
+                    type="hidden"
+                    name="id"
+                    value="<?= (int)$kategori["id"] ?>"
+                >
 
-                <textarea
-                    id="description"
-                    name="description"
-                    placeholder="Masukkan deskripsi kategori"
-                ><?= e($kategori["description"]) ?></textarea>
-            </div>
+                <div class="field">
 
-            <div class="form-actions">
-                <a href="kategori.php" class="btn btn-back">
-                    Batal
-                </a>
+                    <label for="name">
+                        Nama Kategori <span class="required">*</span>
+                    </label>
 
-                <button type="submit" class="btn btn-save">
-                    ✓ Simpan Perubahan
-                </button>
-            </div>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        maxlength="100"
+                        value="<?= e($kategori["name"]) ?>"
+                        placeholder="Masukkan nama kategori"
+                        required
+                    >
 
-        </form>
-    </section>
+                </div>
 
-</main>
+                <div class="field">
+
+                    <label for="description">Deskripsi Kategori</label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        placeholder="Masukkan deskripsi kategori"
+                    ><?= e($kategori["description"]) ?></textarea>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <a href="kategori.php" class="btn btn-back">
+                        Batal
+                    </a>
+
+                    <button type="submit" class="btn btn-save">
+                        ✓ Simpan Perubahan
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
 
 </body>
 </html>

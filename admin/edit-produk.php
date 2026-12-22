@@ -1,465 +1,982 @@
+
 <?php
 session_name("SEMBAKOKITA_ADMIN");
 session_start();
 
-require_once __DIR__ . '/../koneksi.php';
+require_once "../koneksi.php";
 
 // Cek login admin
-if (!isset($_SESSION['admin_id'])) {
+if (!isset($_SESSION["admin_id"])) {
     header("Location: login.php");
     exit;
 }
 
-// Token keamanan form
-if (empty($_SESSION['admin_csrf_token'])) {
-    $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
+// Token CSRF
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
 }
 
 // Helper keamanan
 function e($value) {
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
 
-// Ambil ID produk
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-
-if (!$id || $id < 1) {
-    $_SESSION['pesan_error'] = "ID produk tidak valid.";
-    header("Location: produk.php");
-    exit;
+// Membuat slug kategori
+function buatSlugKategori($teks) {
+    $teks = strtolower(trim($teks));
+    $teks = preg_replace('/[^a-z0-9]+/', '-', $teks);
+    return trim($teks, '-');
 }
 
-// Ambil data produk
-$stmt = mysqli_prepare(
+$pesan = "";
+$error = "";
+
+// Proses tambah dan ubah status kategori
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $token = $_POST["csrf_token"] ?? "";
+
+    if (
+        empty($_SESSION["admin_csrf_token"]) ||
+        !hash_equals($_SESSION["admin_csrf_token"], $token)
+    ) {
+        $error = "Permintaan tidak valid. Muat ulang halaman.";
+    } else {
+        $aksi = $_POST["aksi"] ?? "";
+
+        // TAMBAH KATEGORI
+        if ($aksi === "tambah") {
+            $nama = trim($_POST["name"] ?? "");
+            $deskripsi = trim($_POST["description"] ?? "");
+
+            if ($nama === "" || mb_strlen($nama) > 100) {
+                $error = "Nama kategori wajib diisi, maksimal 100 karakter.";
+            } else {
+                $slug = buatSlugKategori($nama);
+
+                $stmt = mysqli_prepare(
+                    $conn,
+                    "INSERT INTO categories (name, slug, description, status)
+                     VALUES (?, ?, ?, 1)"
+                );
+
+                if (!$stmt) {
+                    $error = "Gagal menyiapkan penambahan kategori.";
+                } else {
+                    mysqli_stmt_bind_param(
+                        $stmt,
+                        "sss",
+                        $nama,
+                        $slug,
+                        $deskripsi
+                    );
+
+                    if (mysqli_stmt_execute($stmt)) {
+                        mysqli_stmt_close($stmt);
+                        header("Location: kategori.php?berhasil=1");
+                        exit;
+                    }
+
+                    $error = "Kategori gagal ditambahkan. Periksa apakah nama atau slug sudah digunakan.";
+                    mysqli_stmt_close($stmt);
+                }
+            }
+
+        // UBAH STATUS KATEGORI
+        } elseif ($aksi === "status") {
+            $id = (int)($_POST["id"] ?? 0);
+            $status = (int)($_POST["status"] ?? -1);
+
+            if ($id > 0 && in_array($status, [0, 1], true)) {
+                $stmt = mysqli_prepare(
+                    $conn,
+                    "UPDATE categories SET status = ? WHERE id = ?"
+                );
+
+                if (!$stmt) {
+                    $error = "Gagal menyiapkan perubahan status kategori.";
+                } else {
+                    mysqli_stmt_bind_param($stmt, "ii", $status, $id);
+
+                    if (mysqli_stmt_execute($stmt)) {
+                        mysqli_stmt_close($stmt);
+                        header("Location: kategori.php?status_diubah=1");
+                        exit;
+                    }
+
+                    $error = "Status kategori gagal diubah.";
+                    mysqli_stmt_close($stmt);
+                }
+            } else {
+                $error = "Data kategori tidak valid.";
+            }
+        }
+    }
+}
+
+// Notifikasi
+if (isset($_GET["berhasil"])) {
+    $pesan = "Kategori berhasil ditambahkan.";
+} elseif (isset($_GET["status_diubah"])) {
+    $pesan = "Status kategori berhasil diperbarui.";
+} elseif (isset($_GET["edit_berhasil"])) {
+    $pesan = "Kategori berhasil diperbarui.";
+} elseif (isset($_GET["hapus_berhasil"])) {
+    $pesan = "Kategori berhasil dihapus.";
+} elseif (isset($_GET["kategori_dipakai"])) {
+    $error = "Kategori tidak bisa dihapus karena masih memiliki produk.";
+} elseif (isset($_GET["hapus_gagal"])) {
+    $error = "Kategori gagal dihapus atau tidak ditemukan.";
+}
+
+// Ambil data kategori dan jumlah produk
+$resultKategori = mysqli_query(
     $conn,
-    "SELECT id, category_id, brand_id, name, sku, price,
-            discount_price, weight, stock, description,
-            shipping_info, return_policy, status
-     FROM products
-     WHERE id = ?
-     LIMIT 1"
+    "SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c.description,
+        c.status,
+        COUNT(p.id) AS jumlah_produk
+     FROM categories c
+     LEFT JOIN products p ON p.category_id = c.id
+     GROUP BY
+        c.id,
+        c.name,
+        c.slug,
+        c.description,
+        c.status
+     ORDER BY c.id DESC"
 );
 
-mysqli_stmt_bind_param($stmt, "i", $id);
-mysqli_stmt_execute($stmt);
-
-$result = mysqli_stmt_get_result($stmt);
-$produk = mysqli_fetch_assoc($result);
-
-mysqli_stmt_close($stmt);
-
-if (!$produk) {
-    $_SESSION['pesan_error'] = "Produk tidak ditemukan.";
-    header("Location: produk.php");
-    exit;
+if (!$resultKategori) {
+    die("Data kategori gagal ditampilkan. Periksa tabel categories.");
 }
 
-// Ambil daftar kategori
-$kategoriResult = mysqli_query(
-    $conn,
-    "SELECT id, name FROM categories ORDER BY name ASC"
-);
+// Statistik kategori
+$totalKategori = mysqli_num_rows($resultKategori);
+$kategoriAktif = 0;
+$kategoriNonaktif = 0;
+$totalProdukKategori = 0;
 
-if (!$kategoriResult) {
-    die("Gagal mengambil data kategori.");
+$dataKategori = [];
+
+while ($kategori = mysqli_fetch_assoc($resultKategori)) {
+    $dataKategori[] = $kategori;
+
+    if ((int)$kategori["status"] === 1) {
+        $kategoriAktif++;
+    } else {
+        $kategoriNonaktif++;
+    }
+
+    $totalProdukKategori += (int)$kategori["jumlah_produk"];
 }
-
-// Ambil daftar merek
-$merekResult = mysqli_query(
-    $conn,
-    "SELECT id, name FROM brands ORDER BY name ASC"
-);
-
-if (!$merekResult) {
-    die("Gagal mengambil data merek.");
-}
-
-// Pesan error
-$pesanError = $_SESSION['pesan_error'] ?? '';
-unset($_SESSION['pesan_error']);
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Edit Produk - SembakoKita</title>
+    <title>Kelola Kategori | SembakoKita</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+* {
+    box-sizing: border-box;
+}
 
-        body {
-            margin: 0;
-            font-family: 'Nunito Sans', sans-serif;
-            background: #F1F8F6;
-            color: #263B3B;
-        }
+body {
+    margin: 0;
+    font-family: 'Nunito Sans', sans-serif;
+    color: #263B3B;
+    background: #F1F8F6;
+}
 
-        /* SIDEBAR */
+a {
+    text-decoration: none;
+}
 
-        .sidebar {
-            width: 260px;
-            height: 100vh;
-            background: #187D79;
-            position: fixed;
-            left: 0;
-            top: 0;
-            padding: 25px 20px;
-            display: flex;
-            flex-direction: column;
-            color: white;
-            z-index: 100;
-        }
+/* SIDEBAR MENGIKUTI DASHBOARD */
+.sidebar {
+    width: 255px;
+    min-width: 255px;
+    height: 100vh;
+    min-height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    padding: 28px 17px;
+    display: flex;
+    flex-direction: column;
+    background: #103B34;
+    color: white;
+}
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 38px;
-        }
+/* BRAND */
+.sidebar .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255,255,255,.13);
+}
 
-        .brand-icon {
-            width: 45px;
-            height: 45px;
-            background: white;
-            color: #187D79;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 23px;
-        }
+.brand-icon {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E9F5D8;
+    color: #103B34;
+    border-radius: 14px;
+    font-size: 23px;
+}
 
-        .brand h2 {
-            font-size: 19px;
-            margin: 0;
-            font-weight: 900;
-        }
+.brand h2 {
+    margin: 0;
+    color: white;
+    font-size: 18px;
+    font-weight: 900;
+}
 
-        .brand span {
-            font-size: 10px;
-            letter-spacing: 2px;
-            opacity: .8;
-        }
+.brand span {
+    display: inline-block;
+    margin-top: 4px;
+    color: #B8DCCE;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
 
-        .menu-label {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            opacity: .7;
-            margin-bottom: 13px;
-        }
+/* MENU UTAMA */
+.menu-label {
+    display: block;
+    width: 100%;
+    padding: 0 13px;
+    margin: 0 0 13px;
+    color: #91BCAF;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    line-height: 1.5;
+    text-align: left;
+}
 
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+/* MENU */
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
 
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            padding: 13px 14px;
-            color: white;
-            text-decoration: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            transition: .2s;
-        }
+.menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 11px;
+    color: #D5E9E1;
+    background: transparent;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: .2s ease;
+}
 
-        .menu a:hover {
-            background: rgba(255,255,255,.13);
-        }
+.menu a:hover {
+    background: rgba(255,255,255,.09);
+    color: white;
+}
 
-        .menu a.active {
-            background: white;
-            color: #187D79;
-        }
+.menu a.active {
+    background: #286F5D;
+    color: white;
+    box-shadow: inset 3px 0 #B9E6C9;
+}
 
-        .menu-icon {
-            width: 22px;
-            text-align: center;
-            font-size: 17px;
-        }
+.menu-icon {
+    width: 22px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 16px;
+}
 
-        .sidebar-bottom {
-            margin-top: auto;
-            padding: 16px;
-            background: rgba(255,255,255,.12);
-            border-radius: 12px;
-        }
+/* LOGOUT */
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 25px 14px 0;
+    background: transparent;
+    border-radius: 0;
+}
 
-        .sidebar-bottom strong {
-            font-size: 13px;
-        }
+.logout-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 11px;
+    color: #FFE0D5;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: .2s ease;
+}
 
-        .sidebar-bottom p {
-            font-size: 11px;
-            line-height: 1.6;
-            margin-bottom: 0;
-            opacity: .8;
-        }
+.logout-link:hover {
+    background: rgba(255,255,255,.09);
+    color: white;
+}
 
-        /* MAIN CONTENT */
+/* LAYOUT DAN KONTEN UTAMA */
+.layout {
+    min-height: 100vh;
+    width: 100%;
+}
 
-        .main {
-            margin-left: 260px;
-            padding: 35px;
-            min-height: 100vh;
-        }
+.main {
+    margin-left: 255px;
+    padding: 30px 38px;
+    min-height: 100vh;
+    min-width: 0;
+}
 
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 24px;
+}
 
-        .page-header h1 {
-            margin: 0;
-            font-size: 27px;
-            font-weight: 900;
-            color: #263B3B;
-        }
+.topbar small {
+    color: #637C74;
+    font-size: 13px;
+}
 
-        .page-header p {
-            margin: 5px 0 0;
-            color: #81918F;
-            font-size: 14px;
-        }
+.admin-label {
+    background: rgba(255,255,255,.88);
+    padding: 11px 18px;
+    border-radius: 30px;
+    color: #187D79;
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: 0 5px 18px rgba(35,90,80,.08);
+    backdrop-filter: blur(12px);
+}
 
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            padding: 11px 17px;
-            border-radius: 9px;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 800;
-            border: none;
-            cursor: pointer;
-            transition: .2s;
-        }
+.page-heading {
+    display: inline-block;
+    margin-bottom: 25px;
+    padding: 20px 27px;
+    background: rgba(255,255,255,.82);
+    border: 1px solid rgba(255,255,255,.75);
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(35,90,80,.08);
+    backdrop-filter: blur(12px);
+}
 
-        .btn-back {
-            background: #E5EFEC;
-            color: #45615C;
-        }
+.page-heading h1 {
+    margin: 0 0 7px;
+    color: #174D46;
+    font-size: 29px;
+    font-weight: 900;
+}
 
-        .btn-back:hover {
-            background: #D6E7E2;
-        }
+.page-heading p {
+    margin: 0;
+    color: #48665E;
+    font-size: 14px;
+    font-weight: 700;
+}
 
-        .btn-save {
-            background: #187D79;
-            color: white;
-        }
+/* NOTIFIKASI */
+.notice {
+    padding: 13px 17px;
+    border-radius: 11px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    font-weight: 700;
+    backdrop-filter: blur(10px);
+}
 
-        .btn-save:hover {
-            background: #126762;
-        }
+.success {
+    background: #E3F7EB;
+    color: #23734B;
+    border: 1px solid #C7EBD6;
+}
 
-        .card {
-            background: white;
-            padding: 28px;
-            border-radius: 15px;
-            box-shadow: 0 4px 18px rgba(24, 75, 70, .05);
-            border: 1px solid #EAF1EF;
-            max-width: 1000px;
-        }
+.failure {
+    background: #FFF0ED;
+    color: #A63329;
+    border: 1px solid #F7D5CE;
+}
 
-        .card-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 25px;
-            padding-bottom: 18px;
-            border-bottom: 1px solid #EDF2F0;
-        }
+/* STATISTIK */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
 
-        .section-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 11px;
-            background: #E7F5F2;
-            color: #187D79;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 21px;
-        }
+.stat-card {
+    background: rgba(255,255,255,.88);
+    padding: 21px;
+    border: 1px solid rgba(255,255,255,.8);
+    border-radius: 19px;
+    box-shadow: 0 8px 25px rgba(35,90,80,.08);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    backdrop-filter: blur(12px);
+}
 
-        .card-header h2 {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 900;
-        }
+.stat-icon {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    font-size: 24px;
+    flex-shrink: 0;
+}
 
-        .card-header p {
-            margin: 3px 0 0;
-            color: #81918F;
-            font-size: 12px;
-        }
+.icon-purple {
+    background: #EFEDFF;
+}
 
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0 20px;
-        }
+.icon-green {
+    background: #E2F7ED;
+}
 
-        .field {
-            margin-bottom: 20px;
-            min-width: 0;
-        }
+.icon-orange {
+    background: #FFF0E8;
+}
 
-        .full {
-            grid-column: 1 / -1;
-        }
+.stat-card small {
+    color: #718780;
+    font-size: 12px;
+    font-weight: 700;
+}
 
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 13px;
-            font-weight: 800;
-            color: #405653;
-        }
+.stat-card h2 {
+    margin: 3px 0 0;
+    color: #24433D;
+    font-size: 25px;
+    font-weight: 900;
+}
 
-        .required {
-            color: #F07858;
-        }
+/* FORM DAN DAFTAR KATEGORI */
+.content-grid {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
 
-        input,
-        select,
-        textarea {
-            width: 100%;
-            padding: 12px 14px;
-            border: 1px solid #DCE7E3;
-            border-radius: 9px;
-            font-family: inherit;
-            font-size: 13px;
-            color: #263B3B;
-            background: #FCFEFD;
-            outline: none;
-            transition: .2s;
-        }
+.panel {
+    background: rgba(255,255,255,.88);
+    padding: 24px;
+    border: 1px solid rgba(255,255,255,.8);
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(35,90,80,.08);
+    min-width: 0;
+    backdrop-filter: blur(14px);
+}
 
-        input:focus,
-        select:focus,
-        textarea:focus {
-            border-color: #25AFA5;
-            box-shadow: 0 0 0 3px rgba(37,175,165,.10);
-            background: white;
-        }
+.panel-heading {
+    margin-bottom: 20px;
+}
 
-        textarea {
-            min-height: 105px;
-            resize: vertical;
-        }
+.panel-heading h2,
+.table-heading h2 {
+    margin: 0 0 5px;
+    color: #24433D;
+    font-size: 18px;
+    font-weight: 900;
+}
 
-        .error {
-            background: #FFF0EE;
-            border: 1px solid #FFD4CD;
-            color: #B83D30;
-            padding: 14px 16px;
-            border-radius: 10px;
-            margin-bottom: 22px;
-            font-size: 13px;
-            font-weight: 700;
-        }
+.panel-heading p {
+    margin: 0;
+    color: #637C74;
+    font-size: 12px;
+}
 
-        .form-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            border-top: 1px solid #EDF2F0;
-            padding-top: 22px;
-            margin-top: 5px;
-        }
+label {
+    display: block;
+    margin: 17px 0 8px;
+    color: #35584F;
+    font-size: 13px;
+    font-weight: 800;
+}
 
-        @media (max-width: 900px) {
-            .sidebar {
-                width: 220px;
-            }
+input,
+textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #D8E6E1;
+    border-radius: 12px;
+    outline: none;
+    font: inherit;
+    font-size: 13px;
+    color: #263D3A;
+    background: rgba(255,255,255,.94);
+    transition: .2s;
+}
 
-            .main {
-                margin-left: 220px;
-                padding: 25px;
-            }
-        }
+input:focus,
+textarea:focus {
+    border-color: #258F83;
+    box-shadow: 0 0 0 3px rgba(37,143,131,.10);
+}
 
-        @media (max-width: 650px) {
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-                padding: 18px;
-            }
+textarea {
+    min-height: 105px;
+    resize: vertical;
+}
 
-            .brand {
-                margin-bottom: 20px;
-            }
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: 11px;
+    padding: 12px 17px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+}
 
-            .menu {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+.btn-primary {
+    width: 100%;
+    margin-top: 20px;
+    color: white;
+    background: linear-gradient(135deg, #258F83, #176F68);
+    box-shadow: 0 6px 15px rgba(37,143,131,.18);
+}
 
-            .menu a {
-                font-size: 12px;
-                padding: 11px 9px;
-            }
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 20px rgba(37,143,131,.25);
+}
 
-            .sidebar-bottom {
-                display: none;
-            }
+.table-panel {
+    overflow: hidden;
+}
 
-            .main {
-                margin-left: 0;
-                padding: 20px 14px;
-            }
+.table-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
 
-            .page-header h1 {
-                font-size: 23px;
-            }
+.table-heading p {
+    margin: 0;
+    color: #718780;
+    font-size: 12px;
+}
 
-            .card {
-                padding: 19px;
-            }
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
 
-            .grid {
-                grid-template-columns: 1fr;
-            }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
 
-            .full {
-                grid-column: auto;
-            }
+thead {
+    background: #F0F7F4;
+}
 
-            .form-actions {
-                flex-direction: column-reverse;
-            }
+th {
+    padding: 14px 13px;
+    color: #54736A;
+    font-size: 11px;
+    font-weight: 900;
+    text-align: left;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
 
-            .form-actions .btn {
-                width: 100%;
-            }
-        }
-    </style>
+td {
+    padding: 15px 13px;
+    border-bottom: 1px solid #EAF1EE;
+    color: #35584F;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+tbody tr:hover {
+    background: #F8FCFA;
+}
+
+.category-name {
+    color: #24433D;
+    font-weight: 900;
+}
+
+.category-slug {
+    color: #82958F;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.description {
+    max-width: 220px;
+    color: #718780;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.product-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 6px 10px;
+    background: #EEF5F2;
+    color: #477166;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.status-active {
+    background: #E2F7EB;
+    color: #23734B;
+}
+
+.status-inactive {
+    background: #FFF0E8;
+    color: #B66A35;
+}
+
+.action-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.actions form {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.actions .btn {
+    padding: 8px 9px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.btn-purple {
+    background: #E8F2FF;
+    color: #3974B8;
+}
+
+.btn-purple:hover {
+    background: #D8E9FF;
+}
+
+.btn-gray {
+    background: #F0F4F2;
+    color: #527168;
+}
+
+.btn-gray:hover {
+    background: #E2EBE7;
+}
+
+.btn-orange {
+    background: #FFF0E8;
+    color: #B66A35;
+}
+
+.btn-orange:hover {
+    background: #FFE4D5;
+}
+
+.slug {
+    color: #718780;
+    font-size: 12px;
+}
+
+.empty {
+    padding: 45px 20px;
+    text-align: center;
+    color: #82958F;
+}
+
+.empty .empty-icon {
+    display: block;
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.btn-edit,
+.btn-delete,
+.btn-status {
+    border: none;
+    padding: 8px 11px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+    white-space: nowrap;
+}
+
+.btn-edit {
+    background: #E8F2FF;
+    color: #3974B8;
+}
+
+.btn-edit:hover {
+    background: #D8E9FF;
+}
+
+.btn-delete {
+    background: #FFF0ED;
+    color: #B94D42;
+}
+
+.btn-delete:hover {
+    background: #FFE0DA;
+}
+
+.btn-status {
+    background: #F0F4F2;
+    color: #527168;
+}
+
+.btn-status:hover {
+    background: #E2EBE7;
+}
+
+.empty-state {
+    padding: 45px 20px;
+    text-align: center;
+    color: #82958F;
+}
+
+.empty-state .empty-icon {
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.empty-state h3 {
+    margin: 0 0 6px;
+    color: #35584F;
+    font-size: 16px;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 12px;
+}
+
+/* MODAL EDIT */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(18, 49, 43, .48);
+    backdrop-filter: blur(5px);
+}
+
+.modal-overlay.show {
+    display: flex;
+}
+
+.modal {
+    width: 100%;
+    max-width: 460px;
+    padding: 27px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    animation: modalIn .2s ease;
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    color: #174D46;
+    font-size: 19px;
+    font-weight: 900;
+}
+
+.modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: #F0F5F2;
+    color: #527168;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 22px;
+}
+
+.btn-cancel {
+    background: #EEF3F0;
+    color: #527168;
+}
+
+.btn-save {
+    background: #258F83;
+    color: white;
+}
+
+/* RESPONSIVE - MENGIKUTI EDIT KATEGORI */
+@media (max-width: 900px) {
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 850px) {
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .layout {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar {
+        position: relative;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: auto;
+        padding: 18px;
+    }
+
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .main {
+        width: 100%;
+        margin-left: 0;
+        padding: 20px 14px;
+    }
+
+    .page-heading {
+        width: 100%;
+        padding: 17px 20px;
+    }
+
+    .page-heading h1 {
+        font-size: 23px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+
+    .panel {
+        padding: 18px;
+    }
+
+    .table-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+</style>
 </head>
 
 <body>
+
+<div class="layout">
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
@@ -475,17 +992,23 @@ unset($_SESSION['pesan_error']);
     <div class="menu-label">MENU UTAMA</div>
 
     <nav class="menu">
+
         <a href="dashboard.php">
             <span class="menu-icon">▦</span>
             Dashboard
         </a>
 
-        <a href="produk.php" class="active">
+        <a href="produk.php">
             <span class="menu-icon">📦</span>
             Kelola Produk
         </a>
 
-        <a href="kategori.php">
+        <a href="riwayat-stok.php">
+            <span class="menu-icon">📊</span>
+            Riwayat Stok
+        </a>
+
+        <a href="kategori.php" class="active">
             <span class="menu-icon">🏷️</span>
             Kelola Kategori
         </a>
@@ -495,15 +1018,28 @@ unset($_SESSION['pesan_error']);
             Kelola Pesanan
         </a>
 
+        <a href="pelanggan.php">
+            <span class="menu-icon">👥</span>
+            Data Pelanggan
+        </a>
+
+        <a href="laporan.php">
+            <span class="menu-icon">📈</span>
+            Laporan Penjualan
+        </a>
+
         <a href="../index.php">
             <span class="menu-icon">🌐</span>
             Lihat Website
         </a>
+
     </nav>
 
     <div class="sidebar-bottom">
-        <strong>🌱 SembakoKita</strong>
-        <p>Belanja kebutuhan sehari-hari jadi lebih mudah dan hemat.</p>
+        <a href="logout.php" class="logout-link">
+            <span class="menu-icon">↪</span>
+            Logout
+        </a>
     </div>
 
 </aside>
@@ -511,209 +1047,283 @@ unset($_SESSION['pesan_error']);
 <!-- MAIN CONTENT -->
 <main class="main">
 
-    <div class="page-header">
-        <div>
-            <h1>Edit Produk</h1>
-            <p>Perbarui informasi produk SembakoKita.</p>
-        </div>
-
-        <a href="produk.php" class="btn btn-back">
-            ← Kembali ke Produk
-        </a>
+    <div class="topbar">
+        <small>Admin Panel / Kelola Kategori</small>
+        <div class="admin-label">⚙️ Administrator</div>
     </div>
 
-    <section class="card">
+    <div class="page-heading">
+        <h1>Kelola Kategori 🏷️</h1>
+        <p>Atur dan kelompokkan produk berdasarkan kategori toko.</p>
+    </div>
 
-        <div class="card-header">
-            <div class="section-icon">✏️</div>
+    <!-- NOTIFIKASI -->
+    <?php if ($pesan !== ""): ?>
+        <div class="notice success">
+            ✓ <?= e($pesan) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($error !== ""): ?>
+        <div class="notice failure">
+            ⚠ <?= e($error) ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- STATISTIK -->
+    <section class="stats">
+
+        <div class="stat-card">
+            <div class="stat-icon icon-purple">🏷️</div>
             <div>
-                <h2>Formulir Edit Produk</h2>
-                <p>Ubah informasi produk, lalu simpan perubahan.</p>
+                <small>Total Kategori</small>
+                <h2><?= $totalKategori ?></h2>
             </div>
         </div>
 
-        <?php if ($pesanError !== ''): ?>
-            <div class="error"><?= e($pesanError) ?></div>
-        <?php endif; ?>
+        <div class="stat-card">
+            <div class="stat-icon icon-green">✓</div>
+            <div>
+                <small>Kategori Aktif</small>
+                <h2><?= $kategoriAktif ?></h2>
+            </div>
+        </div>
 
-        <form action="../proses/edit-produk.php" method="POST">
+        <div class="stat-card">
+            <div class="stat-icon icon-orange">📦</div>
+            <div>
+                <small>Total Produk dalam Kategori</small>
+                <h2><?= $totalProdukKategori ?></h2>
+            </div>
+        </div>
 
-            <input type="hidden" name="id" value="<?= (int)$produk['id'] ?>">
+    </section>
 
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?= e($_SESSION['admin_csrf_token']) ?>"
-            >
+    <!-- FORM DAN DAFTAR KATEGORI -->
+    <section class="content-grid">
 
-            <div class="grid">
+        <!-- FORM TAMBAH KATEGORI -->
+        <div class="panel">
 
-                <div class="field full">
-                    <label for="name">Nama Produk <span class="required">*</span></label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        maxlength="150"
-                        required
-                        value="<?= e($produk['name']) ?>"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="sku">SKU / Kode Produk</label>
-                    <input
-                        type="text"
-                        id="sku"
-                        name="sku"
-                        maxlength="50"
-                        value="<?= e($produk['sku']) ?>"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="category_id">Kategori</label>
-                    <select id="category_id" name="category_id">
-                        <option value="">Tanpa kategori</option>
-
-                        <?php while ($kategori = mysqli_fetch_assoc($kategoriResult)): ?>
-                            <option
-                                value="<?= (int)$kategori['id'] ?>"
-                                <?= (string)$produk['category_id'] === (string)$kategori['id'] ? 'selected' : '' ?>
-                            >
-                                <?= e($kategori['name']) ?>
-                            </option>
-                        <?php endwhile; ?>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="brand_id">Merek</label>
-                    <select id="brand_id" name="brand_id">
-                        <option value="">Tanpa merek</option>
-
-                        <?php while ($merek = mysqli_fetch_assoc($merekResult)): ?>
-                            <option
-                                value="<?= (int)$merek['id'] ?>"
-                                <?= (string)$produk['brand_id'] === (string)$merek['id'] ? 'selected' : '' ?>
-                            >
-                                <?= e($merek['name']) ?>
-                            </option>
-                        <?php endwhile; ?>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="price">Harga Normal (Rp) <span class="required">*</span></label>
-                    <input
-                        type="number"
-                        id="price"
-                        name="price"
-                        min="0"
-                        max="9999999999.99"
-                        step="0.01"
-                        required
-                        value="<?= e($produk['price']) ?>"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="discount_price">Harga Diskon (Rp)</label>
-                    <input
-                        type="number"
-                        id="discount_price"
-                        name="discount_price"
-                        min="0"
-                        max="9999999999.99"
-                        step="0.01"
-                        value="<?= e($produk['discount_price']) ?>"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="weight">Berat (gram)</label>
-                    <input
-                        type="number"
-                        id="weight"
-                        name="weight"
-                        min="0"
-                        step="1"
-                        value="<?= e($produk['weight']) ?>"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="stock">Stok <span class="required">*</span></label>
-                    <input
-                        type="number"
-                        id="stock"
-                        name="stock"
-                        min="0"
-                        step="1"
-                        required
-                        value="<?= e($produk['stock']) ?>"
-                    >
-                </div>
-
-                <div class="field full">
-                    <label for="description">Deskripsi Produk</label>
-                    <textarea
-                        id="description"
-                        name="description"
-                    ><?= e($produk['description']) ?></textarea>
-                </div>
-
-                <div class="field full">
-                    <label for="shipping_info">Informasi Pengiriman</label>
-                    <textarea
-                        id="shipping_info"
-                        name="shipping_info"
-                    ><?= e($produk['shipping_info']) ?></textarea>
-                </div>
-
-                <div class="field full">
-                    <label for="return_policy">Kebijakan Pengembalian</label>
-                    <textarea
-                        id="return_policy"
-                        name="return_policy"
-                    ><?= e($produk['return_policy']) ?></textarea>
-                </div>
-
-                <div class="field full">
-                    <label for="status">Status Produk <span class="required">*</span></label>
-                    <select id="status" name="status" required>
-                        <option
-                            value="active"
-                            <?= $produk['status'] === 'active' ? 'selected' : '' ?>
-                        >
-                            Aktif
-                        </option>
-
-                        <option
-                            value="inactive"
-                            <?= $produk['status'] === 'inactive' ? 'selected' : '' ?>
-                        >
-                            Nonaktif
-                        </option>
-                    </select>
-                </div>
-
+            <div class="panel-heading">
+                <h2>✨ Tambah Kategori</h2>
+                <p>Tambahkan kelompok produk baru ke toko.</p>
             </div>
 
-            <div class="form-actions">
-                <a href="produk.php" class="btn btn-back">
-                    Batal
-                </a>
+            <form method="POST">
 
-                <button type="submit" class="btn btn-save">
-                    ✓ Simpan Perubahan
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                >
+
+                <input type="hidden" name="aksi" value="tambah">
+
+                <label for="name">Nama Kategori *</label>
+
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    maxlength="100"
+                    placeholder="Contoh: Bahan Pokok Utama"
+                    required
+                >
+
+                <label for="description">Deskripsi Kategori</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    placeholder="Jelaskan kategori produk ini..."
+                ></textarea>
+
+                <button type="submit" class="btn btn-primary btn-submit">
+                    + Tambah Kategori
                 </button>
+
+            </form>
+
+        </div>
+
+        <!-- DAFTAR KATEGORI -->
+        <div class="panel">
+
+            <div class="table-heading">
+                <h2>Daftar Kategori</h2>
+
+                <span class="total-label">
+                    <?= $totalKategori ?> Kategori
+                </span>
             </div>
 
-        </form>
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama Kategori</th>
+                            <th>Slug</th>
+                            <th>Produk</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php if ($totalKategori > 0): ?>
+
+                            <?php foreach ($dataKategori as $kategori): ?>
+
+                                <?php
+                                    $aktif = (int)$kategori["status"] === 1;
+                                ?>
+
+                                <tr>
+
+                                    <td>
+                                        #<?= (int)$kategori["id"] ?>
+                                    </td>
+
+                                    <td>
+                                        <div class="category-name">
+                                            <?= e($kategori["name"]) ?>
+                                        </div>
+
+                                        <?php if (!empty($kategori["description"])): ?>
+                                            <small class="description">
+                                                <?= e($kategori["description"]) ?>
+                                            </small>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td>
+                                        <span class="slug">
+                                            <?= e($kategori["slug"] ?? "-") ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="product-count">
+                                            <?= (int)$kategori["jumlah_produk"] ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="status <?= $aktif ? "status-active" : "status-inactive" ?>">
+                                            <?= $aktif ? "● Aktif" : "● Tidak Aktif" ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="actions">
+
+                                            <a
+                                                href="edit-kategori.php?id=<?= (int)$kategori["id"] ?>"
+                                                class="btn btn-purple"
+                                            >
+                                                Edit
+                                            </a>
+
+                                            <form
+                                                action="../proses/hapus-kategori.php"
+                                                method="POST"
+                                                onsubmit="return confirm('Yakin ingin menghapus kategori ini?');"
+                                            >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="id"
+                                                    value="<?= (int)$kategori["id"] ?>"
+                                                >
+
+                                                <button type="submit" class="btn btn-gray">
+                                                    Hapus
+                                                </button>
+
+                                            </form>
+
+                                            <form
+                                                method="POST"
+                                                onsubmit="return confirm('Ubah status kategori ini?');"
+                                            >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="<?= e($_SESSION["admin_csrf_token"]) ?>"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="aksi"
+                                                    value="status"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="id"
+                                                    value="<?= (int)$kategori["id"] ?>"
+                                                >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="status"
+                                                    value="<?= $aktif ? 0 : 1 ?>"
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn <?= $aktif ? "btn-orange" : "btn-primary" ?>"
+                                                >
+                                                    <?= $aktif ? "Nonaktifkan" : "Aktifkan" ?>
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        <?php else: ?>
+
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty">
+                                        <span class="empty-icon">🏷️</span>
+                                        Belum ada kategori yang ditambahkan.
+                                    </div>
+                                </td>
+                            </tr>
+
+                        <?php endif; ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
     </section>
 
 </main>
+
+</div>
 
 </body>
 </html>

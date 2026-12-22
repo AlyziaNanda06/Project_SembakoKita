@@ -1,3 +1,6 @@
+# Midtrans credentials
+midtrans-config.php
+
 # File bukti pembayaran lokal
 /uploads/bukti-pembayaran/*.jpg
 /uploads/bukti-pembayaran/*.jpeg

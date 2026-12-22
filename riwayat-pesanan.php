@@ -1,5 +1,9 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
+
 require_once __DIR__ . '/koneksi.php';
 
 if (!isset($_SESSION['user_id']) || isset($_SESSION['admin_id'])) {
@@ -8,6 +12,47 @@ if (!isset($_SESSION['user_id']) || isset($_SESSION['admin_id'])) {
 }
 
 $userId = (int) $_SESSION['user_id'];
+
+// Token CSRF untuk konfirmasi pesanan
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Proses konfirmasi pesanan diterima
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['konfirmasi_pesanan'])) {
+
+    $token = $_POST['csrf_token'] ?? '';
+    $orderId = (int) ($_POST['order_id'] ?? 0);
+
+    if (!hash_equals($_SESSION['csrf_token'], $token)) {
+        $_SESSION['pesan_konfirmasi'] = 'Permintaan tidak valid.';
+    } elseif ($orderId <= 0) {
+        $_SESSION['pesan_konfirmasi'] = 'Pesanan tidak ditemukan.';
+    } else {
+        $update = $conn->prepare("
+            UPDATE orders
+            SET status = 'selesai'
+            WHERE id = ?
+              AND user_id = ?
+              AND status = 'dikirim'
+        ");
+
+        $update->bind_param('ii', $orderId, $userId);
+        $update->execute();
+
+        if ($update->affected_rows > 0) {
+            $_SESSION['pesan_konfirmasi'] = 'Pesanan berhasil dikonfirmasi. Terima kasih sudah berbelanja!';
+        } else {
+            $_SESSION['pesan_konfirmasi'] = 'Pesanan tidak dapat dikonfirmasi.';
+        }
+
+        $update->close();
+    }
+
+    header('Location: riwayat-pesanan.php');
+    exit;
+}
+
 
 $sql = "
     SELECT
@@ -397,6 +442,43 @@ function kelasStatusPembayaran($status) {
     transform: translateX(-3px);
     box-shadow: 0 6px 15px rgba(8, 126, 174, .15);
 }
+.confirm-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 11px;
+    background: #24865f;
+    color: white;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.confirm-button:hover {
+    background: #176b4a;
+    transform: translateY(-2px);
+}
+
+.order-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid #edf1f4;
+}
+
+@media (max-width: 650px) {
+    .confirm-button {
+        width: 100%;
+    }
+}
 
     </style>
 </head>
@@ -469,6 +551,20 @@ if (file_exists(__DIR__ . '/header.php')) {
             <p>Halo, <?= e($_SESSION['user_name'] ?? 'Pelanggan') ?>! Berikut daftar pesanan kamu.</p>
         </header>
 
+        <?php if (!empty($_SESSION['pesan_konfirmasi'])): ?>
+    <div style="
+        padding: 14px 18px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        background: #def6eb;
+        color: #16734a;
+        font-weight: 800;
+    ">
+        <?= e($_SESSION['pesan_konfirmasi']) ?>
+    </div>
+    <?php unset($_SESSION['pesan_konfirmasi']); ?>
+<?php endif; ?>
+
         <?php if ($result->num_rows > 0): ?>
             <?php while ($pesanan = $result->fetch_assoc()): ?>
                 <article class="order-card">
@@ -501,11 +597,33 @@ if (file_exists(__DIR__ . '/header.php')) {
                         </div>
                     </div>
 
-                    <div class="order-actions">
-                        <a href="detail-riwayat-pesanan.php?id=<?= (int) $pesanan['id'] ?>" class="detail-button">
-                            Lihat Detail &rarr;
-                        </a>
-                    </div>
+                    
+<div class="order-actions">
+
+    <?php if ($pesanan['status'] === 'dikirim'): ?>
+        <form method="POST" action="riwayat-pesanan.php"
+              onsubmit="return confirm('Apakah kamu yakin pesanan sudah diterima?')">
+
+            <input type="hidden" name="csrf_token"
+                   value="<?= e($_SESSION['csrf_token']) ?>">
+
+            <input type="hidden" name="order_id"
+                   value="<?= (int) $pesanan['id'] ?>">
+
+            <button type="submit" name="konfirmasi_pesanan"
+                    value="1" class="confirm-button">
+                ✓ Pesanan Diterima
+            </button>
+        </form>
+    <?php endif; ?>
+
+    <a href="detail-riwayat-pesanan.php?id=<?= (int) $pesanan['id'] ?>"
+       class="detail-button">
+        Lihat Detail &rarr;
+    </a>
+
+</div>
+
                 </article>
             <?php endwhile; ?>
         <?php else: ?>

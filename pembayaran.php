@@ -1,7 +1,10 @@
-
 <?php
-session_start();
-require_once "koneksi.php";
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
+
+require_once __DIR__ . "/koneksi.php";
 
 // Pastikan pelanggan sudah login
 if (empty($_SESSION['user_id'])) {
@@ -9,7 +12,7 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-// CSRF token
+// CSRF token   
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }

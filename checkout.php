@@ -1,7 +1,14 @@
-
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
+
 require_once __DIR__ . '/koneksi.php';
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -203,12 +210,15 @@ $user = $user ?: [
     </div>
 
     <?php if ($error !== ''): ?>
-        <div class="error">
-            <?= e($error) ?>
-        </div>
+        <div class="checkout-error">
+    <?= e($error) ?>
+</div>
     <?php endif; ?>
 
     <form action="proses-checkout.php" method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 
         <div class="checkout-grid">
 
@@ -247,24 +257,12 @@ $user = $user ?: [
 
                    
 <label for="metode">Metode Pembayaran</label>
+
 <select id="metode" name="metode_pembayaran" required>
     <option value="">-- Pilih Pembayaran --</option>
     <option value="COD">Bayar di Tempat (COD)</option>
-    <option value="Transfer Bank">Transfer Bank</option>
+    <option value="Midtrans">Pembayaran Online (Midtrans)</option>
 </select>
-
-<div id="pilihan-bank" style="display:none;">
-    <label for="bank">Pilih Bank Tujuan</label>
-    <select id="bank" name="bank_tujuan">
-        <option value="">-- Pilih Bank --</option>
-        <option value="BCA">BCA</option>
-        <option value="BTN">BTN</option>
-        <option value="Mandiri">Mandiri</option>
-    </select>
-    <small style="display:block;margin-top:7px;color:#718899;">
-        Nomor rekening tujuan akan ditampilkan setelah pesanan dibuat.
-    </small>
-</div>
 
                 </section>
             </div>
@@ -346,20 +344,6 @@ $user = $user ?: [
 </footer>
 
 <script>
-const metodePembayaran = document.getElementById('metode');
-const pilihanBank = document.getElementById('pilihan-bank');
-const bankTujuan = document.getElementById('bank');
-
-metodePembayaran.addEventListener('change', function () {
-    const transfer = this.value === 'Transfer Bank';
-
-    pilihanBank.style.display = transfer ? 'block' : 'none';
-    bankTujuan.required = transfer;
-
-    if (!transfer) {
-        bankTujuan.value = '';
-    }
-});
 </script>
 
 </body>
