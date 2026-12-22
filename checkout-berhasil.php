@@ -1,8 +1,10 @@
-
 <?php
-session_start();
-require_once __DIR__ . '/koneksi.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_name("SEMBAKOKITA_USER");
+    session_start();
+}
 
+require_once __DIR__ . '/koneksi.php';
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -96,17 +98,17 @@ $stmt->close();
 
 /* Terjemahan status untuk pelanggan */
 $statusPesanan = [
-    'pending' => 'Menunggu Konfirmasi',
-    'processing' => 'Sedang Diproses',
-    'shipped' => 'Sedang Dikirim',
-    'completed' => 'Selesai',
-    'cancelled' => 'Dibatalkan'
+    'pending' => 'Menunggu Pembayaran',
+    'diproses' => 'Sedang Diproses',
+    'dikirim' => 'Sedang Dikirim',
+    'selesai' => 'Selesai',
+    'dibatalkan' => 'Dibatalkan'
 ];
 
 $statusPembayaran = [
     'belum_bayar' => 'Belum Bayar',
+    'sudah_bayar' => 'Sudah Dibayar',
     'pending' => 'Menunggu Pembayaran',
-    'paid' => 'Sudah Dibayar',
     'success' => 'Berhasil',
     'failed' => 'Gagal'
 ];
@@ -487,6 +489,49 @@ $labelPembayaran = $statusPembayaran[$order['payment_status']]
             Setelah transfer, unggah bukti pembayaran untuk diperiksa admin.
         </div>
     </div>
+
+
+    <?php elseif ($payment && strtolower($payment['method']) === 'midtrans'): ?>
+
+    <div class="success-section">
+        <h2>Informasi Pembayaran</h2>
+
+        <?php if (
+            $payment['status'] === 'success' ||
+            $order['payment_status'] === 'sudah_bayar'
+        ): ?>
+
+            <div class="checkout-summary-note">
+                Pembayaran berhasil diterima. Terima kasih sudah
+                berbelanja di SembakoKita!
+            </div>
+
+        <?php else: ?>
+
+            <div class="checkout-summary-note">
+                Pesanan berhasil dibuat, tetapi pembayaran belum
+                diselesaikan. Silakan tekan tombol di bawah.
+            </div>
+
+            <a
+                href="bayar-midtrans.php?id=<?= (int)$orderId ?>"
+                style="
+                    display: inline-block;
+                    margin-top: 18px;
+                    padding: 13px 25px;
+                    background: #168D86;
+                    color: white;
+                    text-decoration: none;
+                    border-radius: 9px;
+                    font-weight: bold;
+                "
+            >
+                Bayar Sekarang
+            </a>
+
+        <?php endif; ?>
+    </div>
+    
 <?php elseif ($payment && $payment['method'] === 'COD'): ?>
     <div class="success-section">
         <h2>Informasi Pembayaran</h2>

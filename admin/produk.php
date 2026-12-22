@@ -275,7 +275,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } elseif ($aksi === 'nonaktifkan') {
 
-} elseif ($aksi === 'nonaktifkan') {
             $id = (int)($_POST['id'] ?? 0);
 
             if ($id > 0) {
@@ -416,107 +415,135 @@ $jumlahStokHabis = (int)($ringkasanStok['stok_habis'] ?? 0);
             min-height: 100vh;
         }
 
-        /* SIDEBAR */
-        .sidebar {
-            width: 255px;
-            min-height: 100vh;
-            background: linear-gradient(180deg, #219F97, #187D79);
-            color: white;
-            padding: 28px 18px;
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
+        
+/* SIDEBAR - SAMA DENGAN DASHBOARD */
+.layout > .sidebar {
+    width: 255px !important;
+    min-width: 255px !important;
+    flex: 0 0 255px !important;
+    min-height: 100vh !important;
+    background: #103B34 !important;
+    color: white !important;
+    padding: 28px 17px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-shrink: 0 !important;
+}
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 0 10px;
-            margin-bottom: 42px;
-        }
+/* LOGO DAN IDENTITAS TOKO */
+.sidebar-brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 18px !important;
+    padding: 8px 10px 16px !important;
+    border-bottom: 1px solid rgba(255,255,255,.13) !important;
+}
 
-        .brand-icon {
-            width: 45px;
-            height: 45px;
-            background: white;
-            color: var(--teal-dark);
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 25px;
-        }
+.brand-logo {
+    width: 46px !important;
+    height: 46px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #E9F5D8 !important;
+    border-radius: 14px !important;
+    font-size: 23px !important;
+    flex-shrink: 0 !important;
+}
 
-        .brand h2 {
-            font-size: 20px;
-            font-weight: 900;
-        }
+.brand-info h2 {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    margin-bottom: 0 !important;
+}
 
-        .brand span {
-            font-size: 10px;
-            letter-spacing: 2px;
-            opacity: .8;
-        }
+.brand-info span {
+    display: inline-block !important;
+    margin-top: 4px !important;
+    font-size: 9px !important;
+    letter-spacing: 1.7px !important;
+    color: #B8DCCE !important;
+    font-weight: 800 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
 
-        .menu-label {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            color: #C3E9E4;
-            padding: 0 13px;
-            margin-bottom: 13px;
-        }
+/* JUDUL MENU */
+.menu-title {
+    color: #91BCAF !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.5px !important;
+    padding: 0 13px !important;
+    margin-bottom: 13px !important;
+}
 
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+/* DAFTAR MENU */
+.sidebar-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
 
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            padding: 13px 15px;
-            color: #E0F5F1;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 700;
-            transition: .25s;
-        }
+.sidebar-menu a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 13px 14px !important;
+    border-radius: 11px !important;
+    color: #D5E9E1 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    transition: .2s ease !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
 
-        .menu a:hover,
-        .menu a.active {
-            background: rgba(255,255,255,.19);
-            color: white;
-            transform: translateX(3px);
-        }
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: white !important;
+}
 
-        .menu-icon {
-            width: 25px;
-            font-size: 19px;
-            text-align: center;
-        }
+.sidebar-menu a.active {
+    background: #286F5D !important;
+    color: white !important;
+    box-shadow: inset 3px 0 #B9E6C9 !important;
+}
 
-        .sidebar-bottom {
-            margin-top: auto;
-            background: rgba(255,255,255,.13);
-            padding: 16px;
-            border-radius: 15px;
-        }
+/* LOGOUT */
+.sidebar-bottom {
+    margin-top: auto !important;
+    padding: 25px 14px 0 !important;
+    background: transparent !important;
+}
 
-        .sidebar-bottom strong {
-            display: block;
-            font-size: 13px;
-            margin-bottom: 5px;
-        }
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    padding: 16px !important;
+    border-radius: 15px !important;
+    color: #FFE0D5 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    background: rgba(255,255,255,.13) !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+    transition: .2s ease !important;
+}
 
-        .sidebar-bottom p {
-            font-size: 11px;
-            color: #D6EFEB;
-            line-height: 1.6;
-        }
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.19) !important;
+    color: white !important;
+}
 
         /* KONTEN */
         .content {
@@ -525,56 +552,72 @@ $jumlahStokHabis = (int)($ringkasanStok['stok_habis'] ?? 0);
             padding: 30px 38px;
         }
 
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 30px;
-        }
+       
+/* HEADER - KONSISTEN DENGAN DASHBOARD */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 28px;
+}
 
-        .topbar h1 {
-            font-size: 25px;
-            font-weight: 900;
-        }
+.topbar > div:first-child {
+    background: rgba(255,255,255,.82);
+    padding: 18px 24px;
+    border-radius: 18px;
+    border: 1px solid #E5EFEA;
+    box-shadow: 0 5px 18px rgba(34,81,68,.06);
+}
 
-        .topbar p {
-            color: var(--muted);
-            font-size: 13px;
-            margin-top: 4px;
-        }
+.topbar h1 {
+    color: #174E43;
+    font-size: 25px;
+    font-weight: 900;
+}
 
-        .admin-profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: white;
-            padding: 9px 15px;
-            border-radius: 14px;
-            box-shadow: 0 4px 15px rgba(36,80,70,.05);
-        }
+.topbar p {
+    color: #71877E;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+}
 
-        .profile-icon {
-            width: 39px;
-            height: 39px;
-            background: #DDF5EF;
-            color: var(--teal-dark);
-            border-radius: 12px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 20px;
-        }
+.admin-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    padding: 9px 15px;
+    border-radius: 14px;
+    border: 1px solid #E5EFEA;
+    box-shadow: 0 4px 15px rgba(36,80,70,.05);
+}
 
-        .profile-info strong {
-            display: block;
-            font-size: 13px;
-        }
+.profile-icon {
+    width: 39px;
+    height: 39px;
+    background: #DDF5EF;
+    color: #187D79;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+}
 
-        .profile-info span {
-            color: var(--muted);
-            font-size: 11px;
-        }
+.profile-info strong {
+    display: block;
+    color: #244B40;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.profile-info span {
+    color: #829490;
+    font-size: 11px;
+}
+
 
         .breadcrumb {
             font-size: 12px;
@@ -661,10 +704,11 @@ $jumlahStokHabis = (int)($ringkasanStok['stok_habis'] ?? 0);
         }
 
         .product-form-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 17px;
-        }
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
 
         .product-field {
             min-width: 0;
@@ -966,39 +1010,39 @@ $jumlahStokHabis = (int)($ringkasanStok['stok_habis'] ?? 0);
             }
 
             .sidebar {
-                width: 100%;
-                min-height: auto;
-                padding: 17px;
-            }
+    width: 100%;
+    min-height: auto;
+    padding: 17px;
+}
 
-            .brand {
-                margin-bottom: 20px;
-            }
+.brand {
+    margin-bottom: 20px;
+}
 
-            .menu-label,
-            .sidebar-bottom {
-                display: none;
-            }
+.menu-label,
+.sidebar-bottom {
+    display: none;
+}
 
-            .menu {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 7px;
-            }
+.menu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
 
-            .menu a {
-                flex-direction: column;
-                justify-content: center;
-                text-align: center;
-                gap: 5px;
-                padding: 11px 4px;
-                font-size: 11px;
-            }
+.menu a {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    padding: 11px 4px;
+    font-size: 11px;
+}
 
-            .menu a:hover,
-            .menu a.active {
-                transform: none;
-            }
+.menu a:hover,
+.menu a.active {
+    transform: none;
+}
 
             .content {
                 padding: 20px 15px;
@@ -1453,7 +1497,7 @@ footer {
     font-size: 10px !important;
     font-weight: 900 !important;
     letter-spacing: 1.5px !important;
-    padding: 0 3px !important;
+    padding: 0 13px !important;
     margin-bottom: 13px !important;
     position: static !important;
     left: auto !important;
@@ -1633,6 +1677,553 @@ footer {
         padding: 20px 15px !important;
     }
 }
+/* =====================================
+   BANNER WELCOME KELOLA PRODUK
+===================================== */
+
+.product-welcome {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    padding: 25px 30px !important;
+    border-radius: 20px !important;
+    background: linear-gradient(120deg, #176F5D, #359F83, #72C7A0) !important;
+    border: none !important;
+    box-shadow: 0 9px 22px rgba(23,111,93,.15) !important;
+}
+
+.product-welcome::after {
+    content: "📦";
+    position: absolute;
+    right: 35px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 65px;
+    opacity: .25;
+}
+
+.product-welcome .welcome-label,
+.product-list-welcome .welcome-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.product-welcome .welcome-label {
+    color: #D5F5E5;
+}
+
+.product-welcome h1 {
+    color: white !important;
+    font-size: 27px !important;
+    font-weight: 900 !important;
+}
+
+.product-welcome p {
+    color: #E4F8EC !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+/* =====================================
+   BANNER DAFTAR PRODUK
+===================================== */
+
+.product-list-welcome {
+    flex: 1;
+    padding: 20px 25px !important;
+    border-radius: 17px !important;
+    background: linear-gradient(120deg, #E0F3E8, #C7E8D5) !important;
+    border: 1px solid #CBE6D5 !important;
+    box-shadow: 0 5px 16px rgba(34,81,68,.06) !important;
+}
+
+.product-list-welcome .welcome-label {
+    color: #43866A;
+}
+
+.product-list-welcome h3 {
+    color: #174D3D !important;
+    font-size: 20px !important;
+    font-weight: 900 !important;
+}
+
+.product-list-welcome p {
+    color: #648071 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+@media (max-width: 700px) {
+    .product-welcome {
+        padding: 20px !important;
+    }
+
+    .product-welcome::after {
+        right: 15px;
+        font-size: 42px;
+    }
+
+    .product-welcome h1 {
+        font-size: 21px !important;
+    }
+
+    .product-list-welcome {
+        padding: 17px !important;
+    }
+}
+
+/* ==========================================
+   FORM PRODUK - MODERN SEMBAKOKITA
+========================================== */
+
+.form-card {
+    background: #FFFFFF !important;
+    padding: 27px !important;
+    border: 1px solid #E0ECE5 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 8px 28px rgba(27, 78, 61, .07) !important;
+}
+
+/* HEADER FORM */
+.form-heading {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    padding: 21px 23px;
+    margin-bottom: 28px;
+    border-radius: 17px;
+    background: linear-gradient(115deg, #155C49, #25866A, #55AD83);
+    position: relative;
+    overflow: hidden;
+}
+
+.form-heading::after {
+    content: "＋";
+    position: absolute;
+    right: 25px;
+    top: -23px;
+    font-size: 105px;
+    font-weight: 900;
+    color: rgba(255,255,255,.10);
+}
+
+.form-heading-icon {
+    width: 53px;
+    height: 53px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 15px;
+    font-size: 27px;
+}
+
+.form-eyebrow {
+    display: block;
+    color: #C8EBDD;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    margin-bottom: 5px;
+}
+
+.form-heading h3 {
+    color: #FFFFFF !important;
+    font-size: 21px !important;
+    font-weight: 900 !important;
+    margin-bottom: 3px !important;
+}
+
+.form-heading p {
+    color: #E0F4E9 !important;
+    font-size: 12px !important;
+    margin: 0 !important;
+}
+
+/* PEMBAGIAN FORM */
+.form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 27px 0 17px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #E8F0EB;
+}
+
+.form-section-title > span {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E3F3E9;
+    color: #267354;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.form-section-title h4 {
+    color: #174D3D;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.form-section-title p {
+    color: #82968B;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+/* GRID */
+.product-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 19px 17px !important;
+}
+
+/* LABEL */
+.product-field label {
+    color: #315B49 !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    margin-bottom: 8px !important;
+}
+
+.product-field label b {
+    color: #E47B58;
+}
+
+/* INPUT */
+.product-field input,
+.product-field select,
+.product-field textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px !important;
+    background: #F9FCFA !important;
+    border: 1px solid #DCE9E0 !important;
+    border-radius: 11px !important;
+    color: #294C3D !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.product-field input::placeholder,
+.product-field textarea::placeholder {
+    color: #A6B6AC;
+    font-weight: 500;
+}
+
+.product-field input:hover,
+.product-field select:hover,
+.product-field textarea:hover {
+    border-color: #9AC9AD !important;
+    background: #FFFFFF !important;
+}
+
+.product-field input:focus,
+.product-field select:focus,
+.product-field textarea:focus {
+    outline: none !important;
+    border-color: #359F75 !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 0 0 4px rgba(53,159,117,.11) !important;
+}
+
+.product-field textarea {
+    min-height: 95px !important;
+    line-height: 1.7;
+    resize: vertical;
+}
+
+/* TOMBOL FORM */
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px !important;
+    padding-top: 21px;
+    border-top: 1px solid #E8F0EB;
+}
+
+.form-actions button,
+.form-actions a {
+    min-height: 45px !important;
+    padding: 11px 23px !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    transition: .2s ease;
+}
+
+.btn-simpan {
+    background: linear-gradient(120deg, #237A59, #359F75) !important;
+    color: white !important;
+    box-shadow: 0 5px 13px rgba(35,122,89,.17);
+}
+
+.btn-simpan:hover {
+    background: #185E43 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(35,122,89,.22);
+}
+
+.btn-batal {
+    display: inline-flex;
+    align-items: center;
+    background: #EDF4EF !important;
+    color: #527362 !important;
+}
+
+.btn-batal:hover {
+    background: #DCEBE1 !important;
+}
+
+/* ==========================================
+   KARTU RINGKASAN STOK
+========================================== */
+
+.stock-summary {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px !important;
+    margin: 27px 0 20px !important;
+}
+
+.stock-summary-card {
+    position: relative;
+    overflow: hidden;
+    display: flex !important;
+    align-items: center;
+    gap: 17px !important;
+    padding: 23px !important;
+    border-radius: 18px !important;
+    transition: .2s ease;
+}
+
+.stock-summary-card:hover {
+    transform: translateY(-3px);
+}
+
+.stock-summary-icon {
+    width: 53px;
+    height: 53px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 15px;
+    font-size: 25px !important;
+}
+
+.stock-summary-info p {
+    font-size: 12px !important;
+    font-weight: 800;
+    margin-bottom: 3px !important;
+}
+
+.stock-summary-info h3 {
+    font-size: 28px !important;
+    font-weight: 900 !important;
+    line-height: 1.2;
+}
+
+/* STOK AMAN */
+.stock-safe {
+    background: linear-gradient(120deg, #E5F5E9, #F5FBF5) !important;
+    border: 1px solid #CFE9D5 !important;
+}
+
+.stock-safe .stock-summary-icon {
+    background: #CDEBD4;
+}
+
+.stock-safe .stock-summary-info p,
+.stock-safe .stock-summary-info h3 {
+    color: #26764A !important;
+}
+
+/* STOK MENIPIS */
+.stock-low {
+    background: linear-gradient(120deg, #FFF2D9, #FFFAF0) !important;
+    border: 1px solid #F3DFB7 !important;
+}
+
+.stock-low .stock-summary-icon {
+    background: #FCE5B6;
+}
+
+.stock-low .stock-summary-info p,
+.stock-low .stock-summary-info h3 {
+    color: #A97520 !important;
+}
+
+/* STOK HABIS */
+.stock-empty {
+    background: linear-gradient(120deg, #FCE9E6, #FFF7F5) !important;
+    border: 1px solid #F1D2CD !important;
+}
+
+.stock-empty .stock-summary-icon {
+    background: #F7D5D0;
+}
+
+.stock-empty .stock-summary-info p,
+.stock-empty .stock-summary-info h3 {
+    color: #B74C42 !important;
+}
+
+/* ==========================================
+   NOTIFIKASI PERSEDIAAN
+========================================== */
+
+.stock-alert {
+    padding: 22px 24px !important;
+    margin-bottom: 27px !important;
+    background: #FFF8E9 !important;
+    border: 1px solid #F0DEB8 !important;
+    border-radius: 17px !important;
+}
+
+.stock-alert.safe {
+    background: linear-gradient(120deg, #E8F6EC, #F5FBF6) !important;
+    border: 1px solid #CBE6D2 !important;
+}
+
+.stock-alert-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #286B49 !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    margin-bottom: 8px !important;
+}
+
+.stock-alert.safe .stock-alert-title {
+    color: #26764A !important;
+}
+
+.stock-alert-empty {
+    color: #64816D;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+.stock-alert-list {
+    display: grid;
+    gap: 9px !important;
+}
+
+.stock-alert-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px !important;
+    background: rgba(255,255,255,.85) !important;
+    border: 1px solid rgba(230,220,190,.6);
+    border-radius: 10px !important;
+    color: #66583D;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stock-alert-item strong {
+    color: #B7791F;
+    font-size: 11px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1000px) {
+    .product-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 700px) {
+    .form-card {
+        padding: 16px !important;
+    }
+
+    .form-heading {
+        padding: 17px;
+        gap: 12px;
+    }
+
+    .form-heading h3 {
+        font-size: 18px !important;
+    }
+
+    .form-heading p {
+        max-width: 230px;
+    }
+
+    .product-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .product-field.full {
+        grid-column: auto !important;
+    }
+
+    .stock-summary {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    .stock-summary-card {
+        padding: 17px !important;
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .form-actions button,
+    .form-actions a {
+        width: 100%;
+        justify-content: center;
+    }
+}
+.sidebar-bottom {
+    margin-top: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #FFE0D5 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: normal !important;
+    text-align: left !important;
+    transform: none !important;
+}
+
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.09) !important;
+}
     </style>
 </head>
 
@@ -1641,7 +2232,7 @@ footer {
 <div class="layout">
 
 <!-- SIDEBAR -->
-<aside class="sidebar" style="background: #103B34 !important;">
+<aside class="sidebar">
 
     <!-- LOGO -->
     <div class="sidebar-brand">
@@ -1679,18 +2270,11 @@ footer {
     <main class="content">
 
         <header class="topbar">
-            <div>
-                <h1>Kelola Produk</h1>
-                <p>Atur dan pantau seluruh produk toko kamu.</p>
-            </div>
-
-            <div class="admin-profile">
-                <div class="profile-icon">👤</div>
-                <div class="profile-info">
-                    <strong>Administrator</strong>
-                    <span>Admin SembakoKita</span>
-                </div>
-            </div>
+    <div class="product-welcome">
+        <span class="welcome-label">MANAJEMEN TOKO SEMBAKOKITA</span>
+        <h1>Kelola Produk 📦</h1>
+        <p>Atur dan pantau seluruh produk toko kamu.</p>
+    </div>
         </header>
 
        
@@ -1711,142 +2295,187 @@ footer {
             <div class="notice failure"><?= e($error) ?></div>
         <?php endif; ?>
 
-        <!-- FORM TAMBAH / EDIT -->
-        <section class="form-card">
+       
+<!-- FORM TAMBAH / EDIT -->
+<section class="form-card">
 
-            <h3>
-                <?= $editProduk ? '✏️ Edit Produk' : '➕ Tambah Produk Baru' ?>
-            </h3>
+    <div class="form-heading">
+        <div class="form-heading-icon">📦</div>
+        <div>
+            <span class="form-eyebrow">MANAJEMEN INVENTARIS</span>
+            <h3><?= $editProduk ? 'Edit Produk' : 'Tambah Produk Baru' ?></h3>
+            <p>Lengkapi informasi produk untuk mengelola katalog SembakoKita.</p>
+        </div>
+    </div>
 
-            <p>Isi informasi produk yang ingin ditambahkan atau diperbarui.</p>
+    <?php if (count($daftarKategori) === 0): ?>
 
-            <?php if (count($daftarKategori) === 0): ?>
+        <div class="notice failure">
+            Belum ada kategori aktif. Tambahkan atau aktifkan kategori terlebih dahulu.
+        </div>
 
-                <div class="notice failure">
-                    Belum ada kategori aktif. Tambahkan atau aktifkan kategori terlebih dahulu.
+    <?php else: ?>
+
+        <form method="POST" action="produk.php">
+
+            <input type="hidden" name="csrf_token"
+                   value="<?= e($_SESSION['admin_csrf_token']) ?>">
+
+            <input type="hidden" name="aksi" value="simpan">
+
+            <input type="hidden" name="id"
+                   value="<?= e($editProduk['id'] ?? 0) ?>">
+
+            <div class="form-section-title">
+                <span>01</span>
+                <div>
+                    <h4>Informasi Utama</h4>
+                    <p>Identitas dan kategori produk</p>
+                </div>
+            </div>
+
+            <div class="product-form-grid">
+
+                <div class="product-field">
+                    <label for="name">Nama Produk <b>*</b></label>
+                    <input type="text" id="name" name="name"
+                           maxlength="150" required
+                           placeholder="Contoh: Beras Premium 5 Kg"
+                           value="<?= e($editProduk['name'] ?? '') ?>">
                 </div>
 
-            <?php else: ?>
+                <div class="product-field">
+                    <label for="category_id">Kategori <b>*</b></label>
+                    <select id="category_id" name="category_id" required>
+                        <option value="">-- Pilih Kategori --</option>
 
-                <form method="POST" action="produk.php">
+                        <?php foreach ($daftarKategori as $kategori): ?>
+                            <option value="<?= e($kategori['id']) ?>"
+                                <?= (string)($editProduk['category_id'] ?? '') ===
+                                    (string)$kategori['id'] ? 'selected' : '' ?>>
+                                <?= e($kategori['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
 
-                    <input type="hidden" name="csrf_token"
-                           value="<?= e($_SESSION['admin_csrf_token']) ?>">
+                    </select>
+                </div>
 
-                    <input type="hidden" name="aksi" value="simpan">
+                <div class="product-field">
+                    <label for="sku">Kode SKU</label>
+                    <input type="text" id="sku" name="sku"
+                           maxlength="50"
+                           placeholder="Contoh: BRG001"
+                           value="<?= e($editProduk['sku'] ?? '') ?>">
+                </div>
 
-                    <input type="hidden" name="id"
-                           value="<?= e($editProduk['id'] ?? 0) ?>">
+            </div>
 
-                    <div class="product-form-grid">
+            <div class="form-section-title">
+                <span>02</span>
+                <div>
+                    <h4>Harga & Persediaan</h4>
+                    <p>Atur harga jual dan jumlah stok produk</p>
+                </div>
+            </div>
 
-                        <div class="product-field">
-                            <label for="name">Nama Produk *</label>
-                            <input type="text" id="name" name="name"
-                                   maxlength="150" required
-                                   value="<?= e($editProduk['name'] ?? '') ?>">
-                        </div>
+            <div class="product-form-grid">
 
-                        <div class="product-field">
-                            <label for="category_id">Kategori *</label>
-                            <select id="category_id" name="category_id" required>
-                                <option value="">-- Pilih Kategori --</option>
+                <div class="product-field">
+                    <label for="price">Harga Normal (Rp) <b>*</b></label>
+                    <input type="number" id="price" name="price"
+                           min="0" step="0.01" required
+                           placeholder="Masukkan harga normal"
+                           value="<?= e($editProduk['price'] ?? '') ?>">
+                </div>
 
-                                <?php foreach ($daftarKategori as $kategori): ?>
-                                    <option value="<?= e($kategori['id']) ?>"
-                                        <?= (string)($editProduk['category_id'] ?? '') ===
-                                            (string)$kategori['id'] ? 'selected' : '' ?>>
-                                        <?= e($kategori['name']) ?>
-                                    </option>
-                                <?php endforeach; ?>
+                <div class="product-field">
+                    <label for="discount_price">Harga Diskon (Rp)</label>
+                    <input type="number" id="discount_price"
+                           name="discount_price" min="0" step="0.01"
+                           placeholder="Opsional"
+                           value="<?= e($editProduk['discount_price'] ?? '') ?>">
+                </div>
 
-                            </select>
-                        </div>
+                <div class="product-field">
+                    <label for="stock">Stok Produk <b>*</b></label>
+                    <input type="number" id="stock" name="stock"
+                           min="0" step="1" required
+                           placeholder="Jumlah stok"
+                           value="<?= e($editProduk['stock'] ?? 0) ?>">
+                </div>
 
-                        <div class="product-field">
-                            <label for="sku">Kode SKU</label>
-                            <input type="text" id="sku" name="sku"
-                                   maxlength="50"
-                                   value="<?= e($editProduk['sku'] ?? '') ?>">
-                        </div>
+                <div class="product-field">
+                    <label for="weight">Berat Produk (gram)</label>
+                    <input type="number" id="weight" name="weight"
+                           min="0" step="1"
+                           placeholder="Contoh: 1000"
+                           value="<?= e($editProduk['weight'] ?? '') ?>">
+                </div>
 
-                        <div class="product-field">
-                            <label for="price">Harga Normal (Rp) *</label>
-                            <input type="number" id="price" name="price"
-                                   min="0" step="0.01" required
-                                   value="<?= e($editProduk['price'] ?? '') ?>">
-                        </div>
+                <div class="product-field">
+                    <label for="status">Status Produk</label>
+                    <select id="status" name="status">
+                        <option value="active"
+                            <?= ($editProduk['status'] ?? 'active') === 'active'
+                                ? 'selected' : '' ?>>
+                            Aktif
+                        </option>
 
-                        <div class="product-field">
-                            <label for="discount_price">Harga Diskon (Rp)</label>
-                            <input type="number" id="discount_price"
-                                   name="discount_price" min="0" step="0.01"
-                                   value="<?= e($editProduk['discount_price'] ?? '') ?>">
-                        </div>
+                        <option value="inactive"
+                            <?= ($editProduk['status'] ?? '') === 'inactive'
+                                ? 'selected' : '' ?>>
+                            Tidak Aktif
+                        </option>
+                    </select>
+                </div>
 
-                        <div class="product-field">
-                            <label for="stock">Stok *</label>
-                            <input type="number" id="stock" name="stock"
-                                   min="0" step="1" required
-                                   value="<?= e($editProduk['stock'] ?? 0) ?>">
-                        </div>
+            </div>
 
-                        <div class="product-field">
-                            <label for="weight">Berat (gram)</label>
-                            <input type="number" id="weight" name="weight"
-                                   min="0" step="1"
-                                   value="<?= e($editProduk['weight'] ?? '') ?>">
-                        </div>
+            <div class="form-section-title">
+                <span>03</span>
+                <div>
+                    <h4>Detail Produk</h4>
+                    <p>Informasi tambahan untuk pelanggan</p>
+                </div>
+            </div>
 
-                        <div class="product-field">
-                            <label for="status">Status Produk</label>
-                            <select id="status" name="status">
-                                <option value="active"
-                                    <?= ($editProduk['status'] ?? 'active') === 'active'
-                                        ? 'selected' : '' ?>>
-                                    Aktif
-                                </option>
+            <div class="product-form-grid">
 
-                                <option value="inactive"
-                                    <?= ($editProduk['status'] ?? '') === 'inactive'
-                                        ? 'selected' : '' ?>>
-                                    Tidak Aktif
-                                </option>
-                            </select>
-                        </div>
+                <div class="product-field full">
+                    <label for="description">Deskripsi Produk</label>
+                    <textarea id="description" name="description"
+                              placeholder="Jelaskan informasi dan keunggulan produk..."><?= e($editProduk['description'] ?? '') ?></textarea>
+                </div>
 
-                        <div class="product-field full">
-                            <label for="description">Deskripsi Produk</label>
-                            <textarea id="description" name="description"><?= e($editProduk['description'] ?? '') ?></textarea>
-                        </div>
+                <div class="product-field full">
+                    <label for="shipping_info">Informasi Pengiriman</label>
+                    <textarea id="shipping_info" name="shipping_info"
+                              placeholder="Masukkan informasi pengiriman produk..."><?= e($editProduk['shipping_info'] ?? '') ?></textarea>
+                </div>
 
-                        <div class="product-field full">
-                            <label for="shipping_info">Informasi Pengiriman</label>
-                            <textarea id="shipping_info" name="shipping_info"><?= e($editProduk['shipping_info'] ?? '') ?></textarea>
-                        </div>
+                <div class="product-field full">
+                    <label for="return_policy">Kebijakan Pengembalian</label>
+                    <textarea id="return_policy" name="return_policy"
+                              placeholder="Masukkan kebijakan pengembalian produk..."><?= e($editProduk['return_policy'] ?? '') ?></textarea>
+                </div>
 
-                        <div class="product-field full">
-                            <label for="return_policy">Kebijakan Pengembalian</label>
-                            <textarea id="return_policy" name="return_policy"><?= e($editProduk['return_policy'] ?? '') ?></textarea>
-                        </div>
+            </div>
 
-                    </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-simpan">
+                    <?= $editProduk ? '✓ Simpan Perubahan' : '＋ Tambah Produk' ?>
+                </button>
 
-                    <div class="form-actions">
-                        <button type="submit" class="btn-simpan">
-                            <?= $editProduk ? 'Simpan Perubahan' : 'Tambah Produk' ?>
-                        </button>
+                <?php if ($editProduk): ?>
+                    <a href="produk.php" class="btn-batal">Batal Edit</a>
+                <?php endif; ?>
+            </div>
 
-                        <?php if ($editProduk): ?>
-                            <a href="produk.php" class="btn-batal">Batal Edit</a>
-                        <?php endif; ?>
-                    </div>
+        </form>
 
-                </form>
+    <?php endif; ?>
 
-            <?php endif; ?>
-
-        </section>
+</section>
 
 <!-- RINGKASAN STOK PRODUK -->
 <section class="stock-summary">
@@ -1961,8 +2590,9 @@ if ($resultProdukPerluRestok) {
         <!-- DAFTAR PRODUK -->
 <section class="toolbar">
 
-    <div>
-        <h3>Daftar Produk</h3>
+    <div class="product-list-welcome">
+        <span class="welcome-label">DATA PRODUK TOKO</span>
+        <h3>Daftar Produk 📋</h3>
         <p>Seluruh produk yang tersimpan di database.</p>
     </div>
 

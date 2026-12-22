@@ -1,3 +1,4 @@
+
 <?php
 session_name("SEMBAKOKITA_ADMIN");
 session_start();
@@ -113,36 +114,98 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Data Pelanggan | Sembako-Kita</title>
+    <title>Data Pelanggan | SembakoKita</title>
 
     <link rel="stylesheet" href="admin.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
-        /* STATISTIK */
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: #F3F8F5 !important;
+            background-image: none !important;
+            font-family: 'Nunito Sans', sans-serif;
+        }
+
+        /* ==============================
+           ADMIN LAYOUT
+        ============================== */
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
+            background: #F3F8F5 !important;
+        }
+
+        /* ==============================
+           KONTEN UTAMA
+        ============================== */
+        .admin-content {
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-width: 0;
+            padding: 35px 38px;
+            color: #263D3A !important;
+            background: #F3F8F5 !important;
+            min-height: 100vh;
+        }
+
+        .admin-content > h1 {
+            color: #174E43 !important;
+            font-size: 28px;
+            font-weight: 900;
+            margin: 0 0 8px;
+        }
+
+        .admin-content > p {
+            color: #71817A !important;
+            font-size: 14px;
+            margin: 0 0 28px;
+            line-height: 1.7;
+        }
+
+        /* ==============================
+           STATISTIK
+        ============================== */
         .customer-stats {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px;
-            margin-bottom: 24px;
+            gap: 20px;
+            margin-bottom: 26px;
         }
 
         .customer-stat {
-            background: white;
-            padding: 22px;
-            border-radius: 14px;
-            box-shadow: 0 4px 18px rgba(0,0,0,.04);
+            background: #FFFFFF;
+            padding: 23px 24px;
+            border-radius: 16px;
+            border: 1px solid #E7F0EB;
             border-left: 4px solid #359FA0;
+            box-shadow: 0 5px 18px rgba(30,75,60,.045);
+            transition: .2s;
+        }
+
+        .customer-stat:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 23px rgba(30,75,60,.08);
         }
 
         .customer-stat p {
-            margin: 0 0 10px;
-            color: #71817F;
+            color: #71817F !important;
+            font-size: 13px;
             font-weight: 700;
+            margin: 0 0 12px;
         }
 
         .customer-stat strong {
-            font-size: 27px;
-            color: #263B3B;
+            display: block;
+            color: #174E43 !important;
+            font-size: 30px;
+            font-weight: 900;
         }
 
         .customer-stat:nth-child(2) {
@@ -150,15 +213,57 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
         }
 
         .customer-stat:nth-child(3) {
-            border-left-color: #FF8C52;
+            border-left-color: #E8A34B;
         }
 
-        /* PENCARIAN DAN FILTER */
+        /* ==============================
+           PANEL
+        ============================== */
+        .admin-panel {
+            background: #FFFFFF;
+            padding: 25px;
+            margin-bottom: 23px;
+            border: 1px solid #E8F0EC;
+            border-radius: 17px;
+            box-shadow: 0 5px 20px rgba(30,75,60,.045);
+        }
+
+        .admin-panel h2 {
+            color: #174E43 !important;
+            font-size: 18px;
+            font-weight: 900;
+            margin: 0 0 8px;
+        }
+
+        .admin-panel > p {
+            color: #82918A !important;
+            font-size: 13px;
+            margin: 0 0 21px;
+            line-height: 1.6;
+        }
+
+        /* ==============================
+           PENCARIAN DAN FILTER
+        ============================== */
         .customer-filter {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             flex-wrap: wrap;
+        }
+
+        .customer-filter input,
+        .customer-filter select {
+            height: 45px;
+            padding: 0 14px;
+            border: 1px solid #DCE9E2;
+            border-radius: 10px;
+            background: #FBFDFC;
+            color: #263D3A !important;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: .2s;
         }
 
         .customer-filter input {
@@ -167,60 +272,129 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
         }
 
         .customer-filter select {
-            min-width: 150px;
+            min-width: 160px;
+            cursor: pointer;
         }
 
-        /* TABEL PELANGGAN */
+        .customer-filter input:focus,
+        .customer-filter select:focus {
+            border-color: #359FA0;
+            box-shadow: 0 0 0 3px rgba(53,159,160,.10);
+            background: #FFFFFF;
+        }
+
+        .customer-filter input::placeholder {
+            color: #A0ADA6;
+        }
+
+        .customer-filter button,
+        .customer-filter a {
+            min-height: 45px;
+            padding: 0 21px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .customer-filter button {
+            color: #FFFFFF;
+            background: #287C68;
+            border: 1px solid #287C68;
+        }
+
+        .customer-filter button:hover {
+            background: #1B6252;
+        }
+
+        .customer-filter a.button.gray {
+            color: #526A60;
+            background: #EDF4F0;
+            border: 1px solid #E0EAE4;
+        }
+
+        .customer-filter a.button.gray:hover {
+            background: #E1ECE5;
+        }
+
+        /* ==============================
+           TABEL PELANGGAN
+        ============================== */
         .customer-table-wrap {
             width: 100%;
             overflow-x: auto;
-            border-radius: 10px;
+            border: 1px solid #E8F0EC;
+            border-radius: 12px;
         }
 
         .customer-table {
             width: 100%;
             min-width: 1050px;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
         }
 
         .customer-table th,
         .customer-table td {
-            padding: 14px 12px;
+            padding: 16px 14px;
             text-align: left;
             vertical-align: middle;
-            border-bottom: 1px solid #EDF0F0;
+            border-bottom: 1px solid #EDF2EF;
             font-size: 13px;
         }
 
         .customer-table th {
-            background: #F4FAF9;
-            color: #365F59;
-            font-weight: 800;
+            background: #F1F8F4;
+            color: #365F59 !important;
+            font-size: 12px;
+            font-weight: 900;
             white-space: nowrap;
         }
 
+        .customer-table tbody tr {
+            background: #FFFFFF;
+            transition: .15s;
+        }
+
         .customer-table tbody tr:hover {
-            background: #F9FCFB;
+            background: #F7FBF8;
+        }
+
+        .customer-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .customer-table td {
+            color: #405D55 !important;
         }
 
         .customer-table td:first-child {
             width: 55px;
             text-align: center;
+            color: #82918A !important;
+            font-weight: 700;
         }
 
         .customer-name {
-            font-weight: 800;
-            color: #263B3B;
+            color: #174E43 !important;
+            font-weight: 900;
             margin-bottom: 5px;
         }
 
         .customer-email {
-            color: #71817F;
+            color: #84938B !important;
             font-size: 12px;
             overflow-wrap: anywhere;
         }
 
-        .customer-phone {
+        .customer-phone,
+        .customer-date {
             white-space: nowrap;
         }
 
@@ -228,104 +402,123 @@ $resultPelanggan = mysqli_stmt_get_result($stmt);
             min-width: 220px;
             max-width: 280px;
             white-space: normal;
-            line-height: 1.6;
-            color: #536663;
+            line-height: 1.7;
+            color: #536663 !important;
         }
 
-        .customer-date {
-            white-space: nowrap;
-        }
-
-        /* BADGE ROLE */
+        /* ==============================
+           BADGE ROLE
+        ============================== */
         .customer-role {
             display: inline-block;
-            padding: 6px 11px;
+            padding: 7px 12px;
             border-radius: 20px;
-            background: #E5F3F2;
-            color: #187D79;
-            font-size: 12px;
-            font-weight: 800;
+            background: #E5F3F0;
+            color: #287C68;
+            font-size: 11px;
+            font-weight: 900;
         }
 
         .customer-role.admin-role {
-            background: #FFF0D8;
+            background: #FFF2DD;
             color: #A56B17;
         }
 
         .customer-empty {
             text-align: center !important;
-            padding: 30px !important;
-            color: #71817F;
+            padding: 35px !important;
+            color: #82918A !important;
         }
 
-        /* RESPONSIVE */
-        @media (max-width: 900px) {
+        /* ==============================
+           RESPONSIVE
+        ============================== */
+        @media (max-width: 1100px) {
+            .admin-content {
+                padding: 28px 25px;
+            }
+
             .customer-stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
             }
         }
 
-        @media (max-width: 520px) {
-            .customer-stats {
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
 
-            .customer-stat {
-                padding: 15px;
-            }
+/* ==============================
+   SIDEBAR - SAMA DENGAN DASHBOARD
+============================== */
 
-            .customer-stat strong {
-                font-size: 22px;
-            }
-
-            .customer-filter {
-                align-items: stretch;
-            }
-
-            .customer-filter input,
-            .customer-filter select {
-                width: 100%;
-                min-width: 100%;
-            }
-            /* HAPUS BACKGROUND FOTO TOKO */
-        }
-        html,
-body,
-.admin-layout,
-.admin-content {
-    background-color: #F3F8F5 !important;
-    background-image: none !important;
-}
-/* SIDEBAR - SAMAKAN DENGAN DASHBOARD */
-.admin-layout > .sidebar {
+.sidebar {
     width: 255px !important;
     min-width: 255px !important;
-    flex: 0 0 255px !important;
-    min-height: 100vh !important;
-    background: linear-gradient(160deg, #174E43, #103B34) !important;
-    color: #FFFFFF !important;
+    height: 100vh !important;
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: #103B34 !important;
+    background-image: none !important;
+    color: white !important;
     padding: 28px 17px !important;
     display: flex !important;
     flex-direction: column !important;
+    box-shadow: 7px 0 25px rgba(15,65,57,.13);
+    z-index: 100 !important;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .sidebar-brand {
-    padding: 8px 10px 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
     margin-bottom: 18px !important;
+    padding: 8px 10px 16px !important;
     border-bottom: 1px solid rgba(255,255,255,.13) !important;
 }
 
-.sidebar-brand h2 {
-    color: #FFFFFF !important;
-    font-size: 20px !important;
-    font-weight: 900 !important;
+.brand-logo {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #E9F5D8 !important;
+    border-radius: 14px !important;
+    font-size: 23px !important;
+    flex-shrink: 0 !important;
 }
 
-.sidebar-brand p {
+.brand-info h2 {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    color: #FFFFFF !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+
+.brand-info span {
+    display: inline-block !important;
+    margin-top: 4px !important;
+    font-size: 9px !important;
+    letter-spacing: 1.7px !important;
     color: #B8DCCE !important;
-    font-size: 10px !important;
     font-weight: 800 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.menu-title {
+    color: #91BCAF !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.5px !important;
+    padding: 0 13px !important;
+    margin-bottom: 13px !important;
 }
 
 .sidebar-menu {
@@ -335,121 +528,211 @@ body,
 }
 
 .sidebar-menu a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
     padding: 13px 14px !important;
     border-radius: 11px !important;
     color: #D5E9E1 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
     font-size: 13px !important;
     font-weight: 700 !important;
-    background: transparent !important;
     text-decoration: none !important;
+    transition: .2s ease !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 .sidebar-menu a:hover {
     background: rgba(255,255,255,.09) !important;
-    color: #FFFFFF !important;
+    color: white !important;
 }
 
 .sidebar-menu a.active {
     background: #286F5D !important;
-    color: #FFFFFF !important;
+    color: white !important;
     box-shadow: inset 3px 0 #B9E6C9 !important;
 }
 
+/* LOGOUT TEPAT DI BAWAH KEMBALI KE TOKO */
 .sidebar-bottom {
-    margin-top: auto !important;
-    padding: 25px 14px 0 !important;
+    margin-top: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
 }
 
-.sidebar-bottom a {
+.sidebar-bottom .logout-link {
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
-    padding: 16px !important;
-    border-radius: 15px !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border-radius: 11px !important;
     color: #FFE0D5 !important;
-    background: rgba(255,255,255,.13) !important;
-    border: 1px solid rgba(255,255,255,.18) !important;
+    font-family: 'Nunito Sans', sans-serif !important;
     font-size: 13px !important;
     font-weight: 700 !important;
     text-decoration: none !important;
-}
-/* =====================================
-   WARNA FONT AREA KONTEN DATA PELANGGAN
-===================================== */
-
-/* Warna dasar seluruh konten */
-.admin-content {
-    color: #263D3A !important;
+    text-align: left !important;
+    background: transparent !important;
+    border: none !important;
+    transition: .2s ease !important;
 }
 
-/* Judul utama */
-.admin-content h1 {
-    color: #174E43 !important;
-    font-weight: 900 !important;
+.sidebar-bottom .logout-link:hover {
+    background: rgba(255,255,255,.09) !important;
+    color: white !important;
 }
 
-/* Semua judul panel */
-.admin-content h2 {
-    color: #174E43 !important;
-    font-weight: 800 !important;
+/* RESPONSIVE */
+@media (max-width: 700px) {
+    .admin-layout {
+        flex-direction: column !important;
+    }
+
+    .sidebar {
+        position: relative !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: auto !important;
+        padding: 17px !important;
+    }
+
+    .sidebar-menu {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+    }
+
+    .sidebar-menu a {
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 12px 5px !important;
+        font-size: 11px !important;
+    }
+
+    .menu-title,
+    .sidebar-bottom {
+        display: none !important;
+    }
+
+    .admin-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 25px 18px !important;
+    }
+
+    .customer-stats {
+        grid-template-columns: 1fr !important;
+    }
+}
+/* HEADER MANAJEMEN PELANGGAN */
+.customer-header {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 27px 30px;
+    margin-bottom: 27px;
+    border-radius: 20px;
+    background: linear-gradient(115deg, #155C49, #25866A, #55AD83);
+    box-shadow: 0 8px 22px rgba(27, 78, 61, .13);
 }
 
-/* Keterangan dan paragraf */
-.admin-content p {
-    color: #667A73 !important;
+.customer-eyebrow {
+    display: block;
+    color: #C8EBDD;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    margin-bottom: 7px;
 }
 
-/* Kartu statistik */
-.customer-stat p {
-    color: #71817F !important;
+.customer-header h1 {
+    color: #FFF !important;
+    font-size: 27px;
+    font-weight: 900;
+    margin: 0 0 5px;
 }
 
-.customer-stat strong {
-    color: #174E43 !important;
+.customer-header p {
+    color: #E0F4E9 !important;
+    font-size: 13px;
+    margin: 0;
 }
 
-/* Tabel pelanggan */
-.customer-table th {
-    color: #365F59 !important;
+.customer-header-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(255,255,255,.17);
+    border: 1px solid rgba(255,255,255,.23);
+    border-radius: 17px;
+    font-size: 29px;
 }
 
-.customer-table td {
-    color: #405D55 !important;
+/* KARTU STATISTIK */
+.main .stats .stat-card:nth-child(1) {
+    background: linear-gradient(120deg, #DDF3E4, #F2FAF3) !important;
+    border: 1px solid #BFE2CA !important;
 }
 
-/* Nama pelanggan */
-.customer-name {
-    color: #174E43 !important;
+.main .stats .stat-card:nth-child(2) {
+    background: linear-gradient(120deg, #FFF0D2, #FFFAEF) !important;
+    border: 1px solid #F0D9A9 !important;
 }
 
-/* Email pelanggan */
-.customer-email {
-    color: #71817F !important;
+.main .stats .stat-card:nth-child(3) {
+    background: linear-gradient(120deg, #E2EBFA, #F5F8FF) !important;
+    border: 1px solid #C9D8F0 !important;
 }
 
-/* Nomor HP dan alamat */
-.customer-phone,
-.customer-address,
-.customer-date {
-    color: #405D55 !important;
+.main .stats .stat-card:nth-child(1) h2 {
+    color: #26764A !important;
 }
 
-/* Kolom pencarian dan pilihan */
-.customer-filter input,
-.customer-filter select {
-    color: #263D3A !important;
+.main .stats .stat-card:nth-child(2) h2 {
+    color: #A97520 !important;
 }
 
-/* Placeholder pencarian */
-.customer-filter input::placeholder {
-    color: #899792 !important;
+.main .stats .stat-card:nth-child(3) h2 {
+    color: #5275A5 !important;
 }
 
-/* Teks tombol */
-.customer-filter button,
-.customer-filter a {
-    font-weight: 800 !important;
+.main .stats .stat-card {
+    transition: .2s ease;
 }
+
+.main .stats .stat-card:hover {
+    transform: translateY(-3px);
+}
+
+@media (max-width: 600px) {
+    .customer-header {
+        padding: 21px 19px;
+    }
+
+    .customer-header h1 {
+        font-size: 22px;
+    }
+
+    .customer-header-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 23px;
+    }
+}
+
     </style>
 </head>
 
@@ -457,76 +740,48 @@ body,
 
 <div class="admin-layout">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+   
+<aside class="sidebar">
 
-        <div class="sidebar-brand">
-            <h2>🌱 SembakoKita</h2>
-            <p>Admin Panel</p>
+    <div class="sidebar-brand">
+        <div class="brand-logo">🛒</div>
+        <div class="brand-info">
+            <h2>SembakoKita</h2>
+            <span>ADMIN PANEL</span>
         </div>
+    </div>
 
-        <nav class="sidebar-menu">
+    <div class="menu-title">MENU UTAMA</div>
 
-            <a href="dashboard.php">
-                <span class="menu-icon">▦</span>
-                Dashboard
-            </a>
+    <nav class="sidebar-menu">
+        <a href="dashboard.php">▦ Dashboard</a>
+        <a href="produk.php">📦 Kelola Produk</a>
+        <a href="riwayat-stok.php">📋 Riwayat Stok</a>
+        <a href="kategori.php">🏷️ Kelola Kategori</a>
+        <a href="pesanan.php">🛍️ Kelola Pesanan</a>
+        <a href="pelanggan.php" class="active">👥 Data Pelanggan</a>
+        <a href="laporan.php">📊 Laporan Penjualan</a>
+        <a href="../index.php">🛒 Kembali ke Toko</a>
+    </nav>
 
-            <a href="produk.php">
-    <span class="menu-icon">📦</span>
-    Kelola Produk
-</a>
+    <div class="sidebar-bottom">
+        <a href="logout.php" class="logout-link">🚪 Logout</a>
+    </div>
 
-<a href="riwayat-stok.php">
-    <span class="menu-icon">📋</span>
-    Riwayat Stok
-</a>
+</aside>
 
-<a href="kategori.php">
-                <span class="menu-icon">🧾</span>
-                Kelola Kategori
-            </a>
-
-            <a href="pesanan.php">
-                <span class="menu-icon">🛒</span>
-                Kelola Pesanan
-            </a>
-
-            <a href="pelanggan.php" class="active">
-                <span class="menu-icon">👥</span>
-                Data Pelanggan
-            </a>
-
-            <a href="laporan.php">
-                <span class="menu-icon">📊</span>
-                Laporan Penjualan
-            </a>
-
-            <a href="../index.php">
-                <span class="menu-icon">🌐</span>
-                Lihat Website
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-            <a href="logout.php">
-                <span class="menu-icon">↪</span>
-                Logout
-            </a>
-        </div>
-
-    </aside>
 
     <!-- KONTEN UTAMA -->
     <main class="admin-content">
 
-        <h1>Manajemen Pelanggan</h1>
-
-        <p>
-            Lihat informasi akun dan data pelanggan yang terdaftar
-            di Sembako-Kita.
-        </p>
+        <header class="customer-header">
+    <div>
+        <span class="customer-eyebrow">MANAJEMEN TOKO SEMBAKOKITA</span>
+        <h1>Manajemen Pelanggan 👥</h1>
+        <p>Lihat informasi akun dan data pelanggan yang terdaftar di SembakoKita.</p>
+    </div>
+    <div class="customer-header-icon">👥</div>
+</header>
 
         <!-- STATISTIK -->
         <section class="customer-stats">

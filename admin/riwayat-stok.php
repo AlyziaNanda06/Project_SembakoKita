@@ -141,6 +141,7 @@ unset($queryParams['halaman']);
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
 
     <style>
         * {
@@ -160,121 +161,6 @@ unset($queryParams['halaman']);
             min-height: 100vh;
         }
 
-/* SIDEBAR - SAMA PERSIS DENGAN DASHBOARD */
-
-.sidebar {
-    width: 255px !important;
-    min-width: 255px !important;
-    flex: 0 0 255px !important;
-    background: #103B34 !important;
-    color: white !important;
-    padding: 28px 17px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-height: 100vh !important;
-}
-
-.sidebar-brand {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    margin-bottom: 18px !important;
-    padding: 8px 10px 16px !important;
-    border-bottom: 1px solid rgba(255,255,255,.13) !important;
-}
-
-.brand-logo {
-    width: 46px !important;
-    height: 46px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: #E9F5D8 !important;
-    border-radius: 14px !important;
-    font-size: 23px !important;
-    flex-shrink: 0 !important;
-}
-
-.brand-info h2 {
-    font-size: 17px !important;
-    font-weight: 950 !important;
-    margin-bottom: 2px !important;
-    line-height: 1.2 !important;
-}
-
-.brand-info span {
-    display: inline-block !important;
-    margin-top: 4px !important;
-    font-size: 9px !important;
-    letter-spacing: 1.7px !important;
-    color: #B8DCCE !important;
-    font-weight: 800 !important;
-}
-
-.menu-title {
-    color: #91BCAF !important;
-    font-size: 10px !important;
-    font-weight: 900 !important;
-    letter-spacing: 1.5px !important;
-    padding: 0 13px !important;
-    margin-bottom: 13px !important;
-}
-
-.sidebar-menu {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-}
-
-.sidebar-menu a {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 13px 14px !important;
-    border-radius: 11px !important;
-    color: #D5E9E1 !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    text-decoration: none !important;
-    transition: .2s ease !important;
-}
-
-.sidebar-menu a:hover {
-    background: rgba(255,255,255,.09) !important;
-    color: white !important;
-}
-
-.sidebar-menu a.active {
-    background: #286F5D !important;
-    color: white !important;
-    box-shadow: inset 3px 0 #B9E6C9 !important;
-}
-
-.sidebar-bottom {
-    margin-top: auto !important;
-    padding: 25px 14px 0 !important;
-}
-
-.sidebar-bottom a {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-    padding: 16px !important;
-    border-radius: 15px !important;
-    color: #FFE0D5 !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    text-decoration: none !important;
-    background: rgba(255,255,255,.13) !important;
-    border: 1px solid rgba(255,255,255,.18) !important;
-    transition: .2s ease !important;
-}
-
-.sidebar-bottom a:hover {
-    background: rgba(255,255,255,.19) !important;
-    color: white !important;
-}
         /* KONTEN */
         .content {
             flex: 1;
@@ -712,37 +598,6 @@ unset($queryParams['halaman']);
                 flex-direction: column;
             }
 
-            .sidebar {
-                width: 100%;
-                min-width: 0;
-                min-height: auto;
-                padding: 60px 17px 28px !important;
-            }
-
-            .sidebar-brand {
-    margin-bottom: 18px;
-    padding: 8px 10px 16px !important;
-}
-
-            .sidebar-menu {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .menu-title {
-                grid-column: 1 / -1;
-            }
-
-            .sidebar-menu a {
-                font-size: 11px;
-                padding: 11px 9px;
-            }
-
-            .sidebar-bottom {
-                margin-top: 10px;
-                padding-top: 5px;
-            }
-
             .content {
                 padding: 23px 15px;
             }
@@ -826,6 +681,604 @@ unset($queryParams['halaman']);
         width: 100%;
     }
 }
+
+/* ==========================================
+   HEADER RIWAYAT STOK
+========================================== */
+
+.stock-welcome .welcome-label {
+    display: block;
+    color: #359F75;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.7px;
+    margin-bottom: 7px;
+}
+
+.stock-welcome h1 {
+    color: #174D3D !important;
+    font-size: 27px !important;
+    font-weight: 900 !important;
+}
+
+.stock-welcome p {
+    color: #82968B !important;
+    font-size: 13px !important;
+    margin-top: 6px !important;
+}
+
+/* ==========================================
+   KARTU STATISTIK
+========================================== */
+
+.summary {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px !important;
+    margin-bottom: 27px !important;
+}
+
+.summary-card {
+    position: relative;
+    overflow: hidden;
+    padding: 23px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E0ECE5 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 7px 22px rgba(27, 78, 61, .06) !important;
+    transition: .2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 11px 25px rgba(27, 78, 61, .10) !important;
+}
+
+.summary-card h3 {
+    color: #71877A !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+}
+
+.summary-icon {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+    font-size: 22px !important;
+}
+
+.icon-in {
+    background: #E0F3E7 !important;
+}
+
+.icon-out {
+    background: #FFF0E6 !important;
+}
+
+.icon-total {
+    background: #E8F0FA !important;
+}
+
+.summary-card strong {
+    margin-top: 15px !important;
+    font-size: 30px !important;
+    font-weight: 900 !important;
+}
+
+.masuk {
+    color: #258354 !important;
+}
+
+.keluar {
+    color: #D77A4E !important;
+}
+
+.total {
+    color: #5275A5 !important;
+}
+
+/* ==========================================
+   KARTU DAFTAR RIWAYAT
+========================================== */
+
+.table-card {
+    padding: 26px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E0ECE5 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 26px rgba(27, 78, 61, .06) !important;
+}
+
+.table-heading {
+    align-items: center !important;
+    margin-bottom: 23px !important;
+}
+
+.table-heading h2 {
+    color: #174D3D !important;
+    font-size: 19px !important;
+    font-weight: 900 !important;
+}
+
+.table-heading p {
+    color: #87998E !important;
+    font-size: 12px !important;
+    margin-top: 5px !important;
+}
+
+.heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px !important;
+    flex-wrap: wrap;
+}
+
+.result-count {
+    padding: 9px 13px !important;
+    background: #E8F5EC !important;
+    color: #347A55 !important;
+    border: 1px solid #D5EBDD;
+    border-radius: 10px !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+}
+
+/* TOMBOL EXPORT */
+
+.btn-export-excel,
+.btn-export-pdf {
+    height: 39px !important;
+    padding: 0 14px !important;
+    border-radius: 10px !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    transition: .2s ease;
+}
+
+.btn-export-excel {
+    background: #267653 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-export-pdf {
+    background: #C85B50 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-export-excel:hover {
+    background: #185C40 !important;
+    transform: translateY(-2px);
+}
+
+.btn-export-pdf:hover {
+    background: #A9433B !important;
+    transform: translateY(-2px);
+}
+
+/* ==========================================
+   FILTER PENCARIAN
+========================================== */
+
+.filter-form {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr auto auto;
+    gap: 12px !important;
+    padding: 19px !important;
+    margin-bottom: 23px !important;
+    background: #F6FAF7 !important;
+    border: 1px solid #E3EEE6 !important;
+    border-radius: 15px !important;
+}
+
+.filter-group label {
+    color: #456B56 !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    margin-bottom: 8px !important;
+}
+
+.filter-group input,
+.filter-group select {
+    height: 43px !important;
+    padding: 0 12px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #DCE9E0 !important;
+    border-radius: 10px !important;
+    color: #345447 !important;
+    font-family: 'Nunito Sans', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    outline: none !important;
+    border-color: #359F75 !important;
+    box-shadow: 0 0 0 4px rgba(53,159,117,.10) !important;
+}
+
+.btn-filter,
+.btn-reset {
+    height: 43px !important;
+    padding: 0 17px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    transition: .2s ease;
+}
+
+.btn-filter {
+    background: #287A59 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-filter:hover {
+    background: #195D42 !important;
+    transform: translateY(-2px);
+}
+
+.btn-reset {
+    background: #E7F0E9 !important;
+    color: #527362 !important;
+}
+
+.btn-reset:hover {
+    background: #D6E7DA !important;
+}
+
+/* ==========================================
+   TABEL RIWAYAT STOK
+========================================== */
+
+.table-responsive {
+    border: 1px solid #E8F0EA;
+    border-radius: 13px;
+    overflow-x: auto;
+}
+
+table {
+    min-width: 800px !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+th {
+    padding: 15px 14px !important;
+    background: #EDF6F0 !important;
+    color: #426B54 !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    letter-spacing: .3px;
+}
+
+th:first-child,
+th:last-child {
+    border-radius: 0 !important;
+}
+
+td {
+    padding: 16px 14px !important;
+    color: #5D7567 !important;
+    border-bottom: 1px solid #EDF2EE !important;
+    font-size: 12px !important;
+}
+
+tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+tbody tr:hover {
+    background: #F7FBF8 !important;
+}
+
+.number-cell {
+    color: #91A499 !important;
+    font-weight: 900 !important;
+}
+
+.product-name {
+    color: #245641 !important;
+    font-weight: 900 !important;
+}
+
+.date-cell {
+    color: #82958A !important;
+    font-size: 11px !important;
+}
+
+.quantity {
+    color: #286B49 !important;
+    font-weight: 900 !important;
+}
+
+.badge {
+    padding: 7px 11px !important;
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+}
+
+.badge-in {
+    background: #E2F4E8 !important;
+    color: #26784D !important;
+}
+
+.badge-out {
+    background: #FFF0E9 !important;
+    color: #C76A4A !important;
+}
+
+/* ==========================================
+   DATA KOSONG
+========================================== */
+
+.empty-state {
+    padding: 55px 15px !important;
+    color: #91A399 !important;
+    text-align: center !important;
+}
+
+.empty-state span {
+    display: block;
+    margin-bottom: 12px !important;
+    font-size: 38px !important;
+}
+
+.empty-state strong {
+    color: #315F48 !important;
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    margin-bottom: 7px !important;
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.pagination {
+    margin-top: 22px !important;
+    padding-top: 19px !important;
+    border-top: 1px solid #E8F0EA !important;
+}
+
+.pagination-info {
+    color: #82968B !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+}
+
+.page-btn {
+    min-width: 36px !important;
+    height: 36px !important;
+    border: 1px solid #DFEAE2 !important;
+    border-radius: 9px !important;
+    color: #527263 !important;
+    font-size: 11px !important;
+    transition: .2s ease;
+}
+
+.page-btn:hover {
+    background: #EAF5EE !important;
+    border-color: #A8D5B8 !important;
+}
+
+.page-btn.active {
+    background: #286F5D !important;
+    border-color: #286F5D !important;
+    color: #FFFFFF !important;
+}
+
+/* FOOTER */
+
+.content footer {
+    color: #94A69B !important;
+    font-size: 11px !important;
+    padding: 28px 0 8px !important;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1100px) {
+    .filter-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 760px) {
+    .content {
+        padding: 23px 15px !important;
+    }
+
+    .summary {
+        grid-template-columns: 1fr !important;
+    }
+
+    .table-card {
+        padding: 17px !important;
+    }
+
+    .table-heading {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+
+    .heading-actions {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .filter-form {
+        grid-template-columns: 1fr !important;
+    }
+
+    .heading-actions > * {
+        flex: 1;
+    }
+
+    .stock-welcome h1 {
+        font-size: 23px !important;
+    }
+}
+/* HEADER RIWAYAT STOK */
+.topbar {
+    position: relative;
+    overflow: hidden;
+    padding: 27px 30px !important;
+    margin-bottom: 28px !important;
+    border-radius: 20px;
+    background: linear-gradient(115deg, #155C49, #25866A, #55AD83);
+    box-shadow: 0 8px 22px rgba(27, 78, 61, .13);
+}
+
+.topbar::after {
+    content: "📦";
+    position: absolute;
+    right: 35px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 85px;
+    opacity: .13;
+}
+
+.page-label {
+    color: #C8EBDD !important;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+}
+
+.topbar h1 {
+    color: #FFFFFF !important;
+    font-size: 27px !important;
+    font-weight: 900;
+}
+
+.topbar p {
+    color: #E0F4E9 !important;
+}
+
+/* KARTU STATISTIK */
+.summary-card {
+    border-radius: 18px !important;
+    transition: .2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-3px);
+}
+
+.summary-card:nth-child(1) {
+    background: linear-gradient(120deg, #E5F5E9, #F5FBF5);
+    border: 1px solid #CFE9D5;
+}
+
+.summary-card:nth-child(2) {
+    background: linear-gradient(120deg, #FFF2D9, #FFFAF0);
+    border: 1px solid #F3DFB7;
+}
+
+.summary-card:nth-child(3) {
+    background: linear-gradient(120deg, #EAF0FB, #F7F9FF);
+    border: 1px solid #D6E1F3;
+}
+
+/* IKON STATISTIK */
+.icon-in {
+    background: #CDEBD4 !important;
+}
+
+.icon-out {
+    background: #FCE5B6 !important;
+}
+
+.icon-total {
+    background: #D8E4FA !important;
+}
+
+/* RESPONSIVE */
+@media (max-width: 760px) {
+    .topbar {
+        padding: 22px 20px !important;
+    }
+
+    .topbar h1 {
+        font-size: 23px !important;
+    }
+
+    .topbar::after {
+        right: 15px;
+        font-size: 60px;
+    }
+}
+/* PAKSA BACKGROUND KARTU STATISTIK */
+.content .summary .summary-card:nth-child(1) {
+    background: linear-gradient(120deg, #DDF3E4, #F2FAF3) !important;
+    border: 1px solid #BFE2CA !important;
+}
+
+.content .summary .summary-card:nth-child(2) {
+    background: linear-gradient(120deg, #FFF0D2, #FFFAEF) !important;
+    border: 1px solid #F0D9A9 !important;
+}
+
+.content .summary .summary-card:nth-child(3) {
+    background: linear-gradient(120deg, #E2EBFA, #F5F8FF) !important;
+    border: 1px solid #C9D8F0 !important;
+}
+
+/* WARNA IKON */
+.content .summary .icon-in {
+    background: #C5E9D0 !important;
+}
+
+.content .summary .icon-out {
+    background: #F8DFAF !important;
+}
+
+.content .summary .icon-total {
+    background: #CFDDF5 !important;
+}
+.sidebar-bottom {
+    margin-top: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #FFE0D5 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: normal !important;
+    text-align: left !important;
+    transform: none !important;
+}
+
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.09) !important;
+}
+
     </style>
 </head>
 
@@ -855,11 +1308,11 @@ unset($queryParams['halaman']);
             <a href="pelanggan.php">👥 Data Pelanggan</a>
             <a href="laporan.php">📊 Laporan Penjualan</a>
             <a href="../index.php">🛒 Kembali ke Toko</a>
-        </nav>
+</nav>
 
-        <div class="sidebar-bottom">
-            <a href="logout.php">🚪 Logout</a>
-        </div>
+<div class="sidebar-bottom">
+    <a href="logout.php">🚪 Logout</a>
+</div>
 
     </aside>
 
@@ -867,21 +1320,12 @@ unset($queryParams['halaman']);
     <main class="content">
 
         <header class="topbar">
-            <div>
-                <div class="page-label">Manajemen Persediaan</div>
-                <h1>Riwayat Stok</h1>
-                <p>Pantau aktivitas stok masuk dan keluar produk toko.</p>
-            </div>
-
-            <div class="admin-profile">
-                <div class="profile-icon">👤</div>
-                <div class="profile-info">
-                    <strong>Administrator</strong>
-                    <span>Admin SembakoKita</span>
-                </div>
-            </div>
-        </header>
-
+    <div class="stock-welcome">
+        <span class="welcome-label">MANAJEMEN PERSEDIAAN</span>
+        <h1>Riwayat Stok 📋</h1>
+        <p>Pantau aktivitas stok masuk dan keluar produk toko.</p>
+    </div>
+</header>
         <!-- STATISTIK -->
         <section class="summary">
 

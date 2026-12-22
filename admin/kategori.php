@@ -184,6 +184,7 @@ while ($kategori = mysqli_fetch_assoc($resultKategori)) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
 
     <style>
 
@@ -202,20 +203,20 @@ a {
     text-decoration: none;
 }
 
-/* SIDEBAR - FINAL, DISESUAIKAN DENGAN DASHBOARD */
+/* SIDEBAR - STANDAR DASHBOARD */
 .sidebar {
     width: 255px;
     min-width: 255px;
     flex: 0 0 255px;
     min-height: 100vh;
-    background: #103B34 !important;
+    background: #103B34;
     color: white;
     padding: 28px 17px;
     display: flex;
     flex-direction: column;
-    box-shadow: 7px 0 25px rgba(15,65,57,.13);
 }
 
+/* BRAND */
 .sidebar-brand {
     display: flex;
     align-items: center;
@@ -235,7 +236,6 @@ a {
     background: #E9F5D8;
     border-radius: 14px;
     font-size: 23px;
-    flex-shrink: 0;
 }
 
 .brand-info h2 {
@@ -243,34 +243,36 @@ a {
     color: white;
     font-size: 18px;
     font-weight: 900;
-    line-height: 1.2;
 }
 
 .brand-info span {
     display: inline-block;
     margin-top: 4px;
-    padding: 0;
-    border: none;
-    background: transparent;
     color: #B8DCCE;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 1.7px;
 }
 
+/* MENU UTAMA */
 .menu-title {
+    display: block;
+    width: 100%;
+    padding: 0 13px;
+    margin-bottom: 13px;
     color: #91BCAF;
     font-size: 10px;
     font-weight: 900;
     letter-spacing: 1.5px;
-    padding: 0 13px;
-    margin-bottom: 13px;
+    line-height: 1.5;
+    text-align: left;
 }
 
+/* MENU */
 .sidebar-menu {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
 }
 
 .sidebar-menu a {
@@ -280,11 +282,10 @@ a {
     padding: 13px 14px;
     border-radius: 11px;
     color: #D5E9E1;
+    background: transparent;
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
-    background: transparent;
-    box-shadow: none;
     transition: .2s ease;
 }
 
@@ -297,41 +298,6 @@ a {
     background: #286F5D;
     color: white;
     box-shadow: inset 3px 0 #B9E6C9;
-}
-
-.sidebar-bottom {
-    margin-top: auto;
-    padding: 25px 14px 0;
-    background: transparent;
-}
-
-.sidebar-bottom .logout-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    padding: 16px;
-    border-radius: 15px;
-    color: #FFE0D5;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    background: rgba(255,255,255,.13);
-    border: 1px solid rgba(255,255,255,.18);
-    transition: .2s ease;
-}
-
-.sidebar-bottom .logout-link:hover {
-    background: rgba(255,255,255,.19);
-    color: white;
-}
-
-.layout {
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    min-height: 100vh;
-    width: 100%;
 }
 
 /* KONTEN UTAMA */
@@ -914,32 +880,22 @@ tbody tr:hover {
     .sidebar {
         width: 100%;
         min-width: 0;
+        flex: none;
         min-height: auto;
-        padding: 15px 18px;
-    }
-
-    .sidebar-brand {
-        margin-bottom: 15px;
-    }
-
-    .sidebar-menu {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .sidebar-menu a {
-        flex: 1 1 145px;
-    }
-
-    .menu-title {
-        margin-bottom: 10px;
+        padding: 18px;
     }
 
     .sidebar-bottom {
         display: none;
     }
 
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .main {
+        width: 100%;
         padding: 22px;
     }
 
@@ -984,6 +940,204 @@ tbody tr:hover {
         flex-direction: column;
     }
 }
+
+/* PERBAIKAN POSISI SIDEBAR DAN KONTEN */
+.layout {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    align-self: stretch;
+    flex: 0 0 255px !important;
+    width: 255px !important;
+    min-width: 255px !important;
+    min-height: 100vh;
+}
+
+.main {
+    flex: 1 1 auto !important;
+    width: calc(100% - 255px) !important;
+    min-width: 0;
+    margin: 0 !important;
+}
+
+@media (max-width: 850px) {
+    .layout {
+        flex-direction: column !important;
+    }
+
+    .sidebar {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: auto;
+        flex: none !important;
+    }
+
+    .main {
+        width: 100% !important;
+    }
+}
+/* ==========================================
+   HEADER KATEGORI - GREEN GRADIENT
+========================================== */
+
+.category-header {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 27px 30px;
+    margin-bottom: 27px;
+    border-radius: 20px;
+    background: linear-gradient(115deg, #155C49, #25866A, #55AD83);
+    box-shadow: 0 8px 22px rgba(27, 78, 61, .13);
+}
+
+.category-eyebrow {
+    display: block;
+    color: #C8EBDD;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    margin-bottom: 7px;
+}
+
+.category-header h1 {
+    color: #FFFFFF;
+    font-size: 27px;
+    font-weight: 900;
+    margin: 0 0 5px;
+}
+
+.category-header p {
+    color: #E0F4E9;
+    font-size: 13px;
+    margin: 0;
+}
+
+.category-header-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(255,255,255,.17);
+    border: 1px solid rgba(255,255,255,.23);
+    border-radius: 17px;
+    font-size: 29px;
+}
+
+/* ==========================================
+   BACKGROUND KARTU STATISTIK
+========================================== */
+
+.main .stats .stat-card:nth-child(1) {
+    background: linear-gradient(120deg, #DDF3E4, #F2FAF3) !important;
+    border: 1px solid #BFE2CA !important;
+}
+
+.main .stats .stat-card:nth-child(2) {
+    background: linear-gradient(120deg, #FFF0D2, #FFFAEF) !important;
+    border: 1px solid #F0D9A9 !important;
+}
+
+.main .stats .stat-card:nth-child(3) {
+    background: linear-gradient(120deg, #E2EBFA, #F5F8FF) !important;
+    border: 1px solid #C9D8F0 !important;
+}
+
+/* IKON STATISTIK */
+.main .stats .icon-purple {
+    background: #C5E9D0 !important;
+}
+
+.main .stats .icon-green {
+    background: #F8DFAF !important;
+}
+
+.main .stats .icon-orange {
+    background: #CFDDF5 !important;
+}
+
+/* ANGKA STATISTIK */
+.main .stats .stat-card:nth-child(1) h2 {
+    color: #26764A !important;
+}
+
+.main .stats .stat-card:nth-child(2) h2 {
+    color: #A97520 !important;
+}
+
+.main .stats .stat-card:nth-child(3) h2 {
+    color: #5275A5 !important;
+}
+
+/* EFEK HOVER */
+.main .stats .stat-card {
+    transition: .2s ease;
+}
+
+.main .stats .stat-card:hover {
+    transform: translateY(-3px);
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+    .category-header {
+        padding: 21px 19px;
+    }
+
+    .category-header h1 {
+        font-size: 22px;
+    }
+
+    .category-header-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 23px;
+    }
+}
+.sidebar-bottom {
+    margin-top: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+.sidebar-bottom a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 13px 14px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #FFE0D5 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: normal !important;
+    text-align: left !important;
+    transform: none !important;
+}
+
+.sidebar-bottom a:hover {
+    background: rgba(255,255,255,.09) !important;
+}
+
 </style>
 </head>
 <body>
@@ -1001,9 +1155,9 @@ tbody tr:hover {
         </div>
     </div>
 
-    <div class="sidebar-menu">
-        <div class="menu-title">MENU UTAMA</div>
+    <div class="menu-title">MENU UTAMA</div>
 
+    <nav class="sidebar-menu">
         <a href="dashboard.php">▦ Dashboard</a>
         <a href="produk.php">📦 Kelola Produk</a>
         <a href="riwayat-stok.php">📋 Riwayat Stok</a>
@@ -1012,27 +1166,24 @@ tbody tr:hover {
         <a href="pelanggan.php">👥 Data Pelanggan</a>
         <a href="laporan.php">📊 Laporan Penjualan</a>
         <a href="../index.php">🛒 Kembali ke Toko</a>
-    </div>
+</nav>
 
-    <div class="sidebar-bottom">
-        <a href="logout.php" class="logout-link">
-            🚪 Logout
-        </a>
-    </div>
+<div class="sidebar-bottom">
+    <a href="logout.php">🚪 Logout</a>
+</div>
 
 </aside>
 <!-- MAIN CONTENT -->
 <main class="main">
 
-    <div class="topbar">
-        <small>Admin Panel / Kelola Kategori</small>
-        <div class="admin-label">⚙️ Administrator</div>
-    </div>
-
-    <div class="page-heading">
+    <header class="category-header">
+    <div>
+        <span class="category-eyebrow">MANAJEMEN TOKO SEMBAKOKITA</span>
         <h1>Kelola Kategori 🏷️</h1>
         <p>Atur dan kelompokkan produk berdasarkan kategori toko.</p>
     </div>
+    <div class="category-header-icon">🏷️</div>
+</header>
 
     <!-- NOTIFIKASI -->
     <?php if ($pesan !== ""): ?>
